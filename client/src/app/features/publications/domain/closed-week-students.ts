@@ -1,7 +1,5 @@
 import { whatsAppChatOnlyUrl } from './whatsapp-reminder';
 
-const MAXIMUM_TARGET_WITHOUT_FLEXIBILITY = 2;
-
 export interface StudentSubmission {
     studentId: string;
     studentName: string;
@@ -12,6 +10,7 @@ export interface StudentSubmission {
     isActive: boolean;
     slotRequestCount: number;
     targetCount: number | null;
+    isWithoutFlexibility: boolean;
 }
 
 export interface StudentSubmissionRow {
@@ -39,23 +38,16 @@ export interface ClosedWeekStudents {
     withoutFlexibilityCount: number;
 }
 
-export function isWithoutFlexibility(slotRequestCount: number, targetCount: number | null): boolean {
-    return (
-        targetCount !== null && targetCount <= MAXIMUM_TARGET_WITHOUT_FLEXIBILITY && slotRequestCount === targetCount
-    );
-}
-
 export function closedWeekStudentsOf(items: readonly StudentSubmission[]): ClosedWeekStudents {
     const notSubmitted = items.filter((item) => item.targetCount === null);
     const submitted = items.filter((item) => item.targetCount !== null);
-    const submittedRows = submitted.map(rowOf);
 
     return {
         notSubmitted: groupedByTeacher(notSubmitted),
         submitted: groupedByTeacher(submitted),
         notSubmittedCount: notSubmitted.length,
         submittedCount: submitted.length,
-        withoutFlexibilityCount: submittedRows.filter((row) => row.withoutFlexibility).length,
+        withoutFlexibilityCount: submitted.filter((item) => item.isWithoutFlexibility).length,
     };
 }
 
@@ -85,6 +77,6 @@ function rowOf(item: StudentSubmission): StudentSubmissionRow {
         isActive: item.isActive,
         slotRequestCount: item.slotRequestCount,
         targetCount: item.targetCount,
-        withoutFlexibility: isWithoutFlexibility(item.slotRequestCount, item.targetCount),
+        withoutFlexibility: item.isWithoutFlexibility,
     };
 }

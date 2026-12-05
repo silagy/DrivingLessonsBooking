@@ -62,4 +62,35 @@ public class TargetSessionCountTest
         //then
         isCovered.ShouldBeFalse();
     }
+
+    [TestMethod]
+    [DataRow(1, 1)]
+    [DataRow(2, 2)]
+    public void Target_Of_One_Or_Two_Met_By_As_Many_Picks_Leaves_No_Flexibility(int target, int pickCount)
+    {
+        //given
+        var targetCount = TargetSessionCount.Of(target);
+
+        //when
+        var leavesNoFlexibility = targetCount.LeavesNoFlexibilityWith(pickCount);
+
+        //then
+        leavesNoFlexibility.ShouldBeTrue();
+    }
+
+    [TestMethod]
+    [DataRow(3, 3)]
+    [DataRow(2, 3)]
+    [DataRow(3, 8)]
+    public void Target_Above_Two_Or_With_More_Picks_Leaves_Flexibility(int target, int pickCount)
+    {
+        //given
+        var targetCount = TargetSessionCount.Of(target);
+
+        //when
+        var leavesNoFlexibility = targetCount.LeavesNoFlexibilityWith(pickCount);
+
+        //then
+        leavesNoFlexibility.ShouldBeFalse();
+    }
 }

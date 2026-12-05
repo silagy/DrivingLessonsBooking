@@ -8,4 +8,5 @@ export interface ItemForFindStudentSubmissionsResponse {
     isActive: boolean;
     slotRequestCount: number;
     targetCount: number | null;
+    isWithoutFlexibility: boolean;
 }

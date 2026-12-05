@@ -47,7 +47,8 @@ public class FindSchoolStudentSubmissionsInteractorTest
                 TeacherName = "Yossi",
                 IsActive = false,
                 SlotRequestCount = 2,
-                TargetCount = 2
+                TargetCount = 2,
+                IsWithoutFlexibility = true
             }
         ];
 
@@ -67,6 +68,16 @@ public class FindSchoolStudentSubmissionsInteractorTest
          .MustHaveHappenedOnceExactly();
         A.CallTo(() => submissionQueries.FindSubmittedStudentsAsync(publicationId, null))
          .MustHaveHappenedOnceExactly();
+    }
+
+    [TestMethod]
+    public async Task Only_A_Submitted_Student_Can_Be_Without_Flexibility()
+    {
+        //when
+        var result = await interactor.ExecuteAsync(publicationId);
+
+        //then
+        result.Select(x => x.IsWithoutFlexibility).ShouldBe([false, true]);
     }
 
     [TestMethod]

@@ -135,7 +135,8 @@ public class SubmissionQueries : ISubmissionQueries
                        WhatsAppNumber = x.Phone.ToWhatsAppNumber()?.Value,
                        IsActive = x.IsActive,
                        SlotRequestCount = x.SlotRequestCount,
-                       TargetCount = x.TargetCount.Value
+                       TargetCount = x.TargetCount.Value,
+                       IsWithoutFlexibility = x.TargetCount.LeavesNoFlexibilityWith(x.SlotRequestCount)
                    })
                    .ToList();
     }

@@ -68,7 +68,7 @@ Client:
 | 1 | **One flat list, two groups on the client.** Each item carries `TargetCount`; `null` means "not submitted". The interactor returns the not-submitted items first, then the submitted ones, each already ordered by Teacher name, Student name, Student id in its query. The client splits by `targetCount === null` and keeps the order. |
 | 2 | **Submitted Students sit under the Week Schedule's Teacher** (intent §4.1), including a deleted Teacher and Inactive Students, exactly as `DetailsOf` scopes the Excel. Not-submitted Students come from `FindWithoutSubmissionAsync` unchanged. |
 | 3 | **Two endpoints, one pair of queries**, the same split and errors as the reminders: a missing Publication is 404, another Teacher's list is 404, a Teacher-role User on the school list is 403. The backend doesn't check the Publication's state; showing the list only while `Closed` is the client's job. |
-| 4 | **"בלי גמישות" is computed on the client** from the two counts: `targetCount !== null && targetCount <= 2 && slotRequestCount === targetCount`. It is presentation of two numbers the API already returns, not a business rule with a transition. |
+| 4 | **"בלי גמישות" is decided in the backend** (CLAUDE.md rule 12): `TargetSessionCount.LeavesNoFlexibilityWith(pickCount)` is true when the target is 1 or 2 and the Slot Requests equal it. `SubmissionQueries.FindSubmittedStudentsAsync` sets `IsWithoutFlexibility` on each submitted item; a not-submitted item carries `false`. The client reads the flag for the row and the summary count and never re-derives it from the two counts. (First planned on the client; moved by the whole-branch review's fix pass.) |
 | 5 | **The WhatsApp icon is a link**: `<a [href]="https://wa.me/{whatsAppNumber}" target="_blank" rel="noopener">` with `pi pi-whatsapp`, no text parameter. No icon when `whatsAppNumber` is `null`. |
 | 6 | **Grouping by Teacher is client-side.** Teacher sub-headings show only for an Administrator with the filter on all Teachers. The filter is independent of the page's teacher picker and of the reminders filter, and resets per Publication. |
 | 7 | **"הגישו" folds in the component** (a local `signal(false)` for expanded): UI state, not store state. It starts folded for every viewer. |
@@ -105,7 +105,8 @@ Client:
 
 | Name | Kind | Task |
 |------|------|------|
-| `ItemForFindStudentSubmissionsResponse { Guid StudentId; string StudentName; Guid TeacherId; string TeacherName; string Phone; string? WhatsAppNumber; bool IsActive; int SlotRequestCount; int? TargetCount }` | Application DTO, `Queries\FindStudentSubmissions\` | 1 |
+| `ItemForFindStudentSubmissionsResponse { Guid StudentId; string StudentName; Guid TeacherId; string TeacherName; string Phone; string? WhatsAppNumber; bool IsActive; int SlotRequestCount; int? TargetCount; bool IsWithoutFlexibility }` | Application DTO, `Queries\FindStudentSubmissions\` | 1, review fix |
+| `TargetSessionCount.LeavesNoFlexibilityWith(int pickCount): bool` | Domain value object | review fix |
 | `ISubmissionQueries.FindSubmittedStudentsAsync(Guid publicationId, Guid? teacherId): Task<IReadOnlyList<ItemForFindStudentSubmissionsResponse>>` | Query | 1 |
 | `FindStudentSubmissionsInteractor.ExecuteAsync(Guid publicationId, Guid teacherId)` | Interactor | 1 |
 | `FindSchoolStudentSubmissionsInteractor.ExecuteAsync(Guid publicationId)` | Interactor | 1 |
@@ -114,10 +115,10 @@ Client:
 | `ItemForFindStudentsWithoutSubmissionResponse.CarName` (`string`) | Added property | 2 |
 | `NotSubmittedSheet.Name = "לא הגישו"`, `AddTo(workbook, students)`, `AddWithTeacherTo(workbook, students)` | Infrastructure | 2 |
 | `ExcelGenerator(IPublicationRepository, IWeekScheduleQueries, ISubmissionQueries, IStudentQueries)` | Constructor | 2 |
-| `ItemForFindStudentSubmissionsResponse` (`studentId`, `studentName`, `teacherId`, `teacherName`, `phone`, `whatsAppNumber`, `isActive`, `slotRequestCount`, `targetCount: number \| null`) | Client type | 3 |
+| `ItemForFindStudentSubmissionsResponse` (`studentId`, `studentName`, `teacherId`, `teacherName`, `phone`, `whatsAppNumber`, `isActive`, `slotRequestCount`, `targetCount: number \| null`, `isWithoutFlexibility`) | Client type | 3, review fix |
 | `PublicationsApiService.findStudentSubmissions(id, teacherId)`, `findSchoolStudentSubmissions(id)` | Client API | 3 |
 | `whatsAppChatOnlyUrl(whatsAppNumber): string` | Client domain, `domain\whatsapp-reminder.ts` | 3 |
-| `StudentSubmissionRow`, `TeacherStudentGroup`, `ClosedWeekStudents`, `isWithoutFlexibility`, `closedWeekStudentsOf` | Client domain, `domain\closed-week-students.ts` | 3 |
+| `StudentSubmission`, `StudentSubmissionRow`, `TeacherStudentGroup`, `ClosedWeekStudents`, `closedWeekStudentsOf` | Client domain, `domain\closed-week-students.ts` | 3 |
 | `PublicationsStore.closedWeekStudents`, `closedWeekTeacherId`, `closedWeekIsLoading`, `closedWeekError`, `selectClosedWeekTeacher(id \| null)` | Store | 3 |
 | `ClosedWeekStudentsComponent` (`app-closed-week-students`) | Client component | 4 |
 | `publications.closedWeek.*` | Translation keys | 4 |
@@ -126,7 +127,7 @@ Client:
 ## Review Focus
 
 1. **A Student who submitted and then had Change Teacher applied, or became an Inactive Student.** Expected: once, in "הגישו", under the Teacher whose Week Schedule the Submission was made against, with `לא פעיל` when inactive; never in "לא הגישו". Task 1 smoke step 1.6 and Task 4 `marks an inactive submitted Student`.
-2. **A Student with exactly 2 of 2, 1 of 1, 3 of 3 and 3 of 2.** Expected: only the first two are marked and counted in the summary. Task 3 `isWithoutFlexibility` table.
+2. **A Student with exactly 2 of 2, 1 of 1, 3 of 3 and 3 of 2.** Expected: only the first two are marked and counted in the summary. `TargetSessionCountTest` (the review fix moved the Task 3 `isWithoutFlexibility` table to the Domain).
 3. **A car named `לא הגישו`, or a Teacher whose Students all submitted.** Expected: the car sheet becomes `לא הגישו (2)`; the sheet still exists with `כל התלמידים הגישו`. Task 2 tests.
 4. **A Teacher-role User asking for the school list or another Teacher's list.** Expected: 403 and 404. Task 1 `Other_Teachers_List_Is_Not_Found` and `ControllerAuthorizationTest`.
 5. **A long Hebrew name with the tag and the WhatsApp icon at 360px.** Expected: name wraps, icon stays beside the phone, no sideways scroll. Task 5 step 5.4.

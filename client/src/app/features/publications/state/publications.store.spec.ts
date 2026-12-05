@@ -117,6 +117,7 @@ const STUDENT_SUBMISSIONS: ItemForFindStudentSubmissionsResponse[] = [
         isActive: true,
         slotRequestCount: 0,
         targetCount: null,
+        isWithoutFlexibility: false,
     },
     {
         studentId: 'student-omer',
@@ -128,6 +129,7 @@ const STUDENT_SUBMISSIONS: ItemForFindStudentSubmissionsResponse[] = [
         isActive: true,
         slotRequestCount: 2,
         targetCount: 2,
+        isWithoutFlexibility: true,
     },
     {
         studentId: 'student-dana',
@@ -139,6 +141,7 @@ const STUDENT_SUBMISSIONS: ItemForFindStudentSubmissionsResponse[] = [
         isActive: false,
         slotRequestCount: 5,
         targetCount: 3,
+        isWithoutFlexibility: false,
     },
 ];
 

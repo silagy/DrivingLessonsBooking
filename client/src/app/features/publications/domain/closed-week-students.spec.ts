@@ -1,5 +1,4 @@
-import { ItemForFindStudentSubmissionsResponse } from '../data/item-for-find-student-submissions.response';
-import { closedWeekStudentsOf, isWithoutFlexibility } from './closed-week-students';
+import { closedWeekStudentsOf, StudentSubmission } from './closed-week-students';
 
 function item(
     studentName: string,
@@ -7,7 +6,8 @@ function item(
     slotRequestCount: number,
     targetCount: number | null,
     whatsAppNumber: string | null = null,
-): ItemForFindStudentSubmissionsResponse {
+    isWithoutFlexibility = false,
+): StudentSubmission {
     return {
         studentId: `student-${studentName}`,
         studentName,
@@ -18,30 +18,19 @@ function item(
         isActive: true,
         slotRequestCount,
         targetCount,
+        isWithoutFlexibility,
     };
 }
 
-const ITEMS: ItemForFindStudentSubmissionsResponse[] = [
+const ITEMS: StudentSubmission[] = [
     item('Noa', 't1', 0, null),
     item('Dana', 't2', 0, null),
-    item('Omer', 't1', 2, 2),
+    item('Omer', 't1', 2, 2, null, true),
 ];
 
 function namesByTeacher(groups: { teacherId: string; rows: { studentName: string }[] }[]): [string, string[]][] {
     return groups.map((group) => [group.teacherId, group.rows.map((row) => row.studentName)]);
 }
-
-describe('isWithoutFlexibility', () => {
-    it.each([
-        [1, 1, true],
-        [2, 2, true],
-        [3, 3, false],
-        [3, 2, false],
-        [8, 3, false],
-        [0, null, false],
-    ])('isWithoutFlexibility(%i, %s) is %s', (slotRequests, target, expected) =>
-        expect(isWithoutFlexibility(slotRequests, target)).toBe(expected));
-});
 
 describe('closedWeekStudentsOf', () => {
     it('puts not-submitted students in their own group, in API order', () => {
@@ -88,6 +77,18 @@ describe('closedWeekStudentsOf', () => {
         expect(students.withoutFlexibilityCount).toBe(1);
         expect(students.submitted[0].rows[0].withoutFlexibility).toBe(true);
         expect(students.notSubmitted[0].rows[0].withoutFlexibility).toBe(false);
+    });
+
+    it('marks a row without flexibility from the flag the API decided, not from the counts', () => {
+        //given
+        const items = [item('Avi', 't1', 1, 1, null, false), item('Bat', 't1', 3, 3, null, true)];
+
+        //when
+        const students = closedWeekStudentsOf(items);
+
+        //then
+        expect(students.submitted[0].rows.map((row) => row.withoutFlexibility)).toEqual([false, true]);
+        expect(students.withoutFlexibilityCount).toBe(1);
     });
 
     it('builds a WhatsApp chat link only when there is a number', () => {

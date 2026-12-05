@@ -13,6 +13,7 @@ public class ItemForFindStudentSubmissionsResponse
     public bool IsActive { get; init; }
     public int SlotRequestCount { get; init; }
     public int? TargetCount { get; init; }
+    public bool IsWithoutFlexibility { get; init; }
 
     public static ItemForFindStudentSubmissionsResponse NotSubmitted(
         ItemForFindStudentsWithoutSubmissionResponse student)
@@ -27,7 +28,8 @@ public class ItemForFindStudentSubmissionsResponse
             WhatsAppNumber = student.WhatsAppNumber,
             IsActive = true,
             SlotRequestCount = 0,
-            TargetCount = null
+            TargetCount = null,
+            IsWithoutFlexibility = false
         };
     }
 }
