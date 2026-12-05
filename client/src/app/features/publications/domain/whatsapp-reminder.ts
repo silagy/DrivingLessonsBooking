@@ -34,6 +34,10 @@ export function reminderMessageParams(input: ReminderMessageInput): ReminderMess
     };
 }
 
+export function whatsAppChatOnlyUrl(whatsAppNumber: string): string {
+    return `${WHATSAPP_CHAT_URL}/${whatsAppNumber}`;
+}
+
 export function whatsAppChatUrl(whatsAppNumber: string, message: string): string {
     return `${WHATSAPP_CHAT_URL}/${whatsAppNumber}?text=${encodeURIComponent(message)}`;
 }

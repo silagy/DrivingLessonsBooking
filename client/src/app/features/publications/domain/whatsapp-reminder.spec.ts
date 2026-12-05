@@ -1,6 +1,19 @@
 import { formatWindowInstant } from '../../../shared/dates/jerusalem-time';
 import { weekRangeLabel } from '../../../shared/dates/week-label';
-import { reminderMessageParams, whatsAppChatUrl } from './whatsapp-reminder';
+import { reminderMessageParams, whatsAppChatOnlyUrl, whatsAppChatUrl } from './whatsapp-reminder';
+
+describe('whatsAppChatOnlyUrl', () => {
+    it('builds a wa.me link with no message', () => {
+        //given
+        const whatsAppNumber = '972501234567';
+
+        //when
+        const url = whatsAppChatOnlyUrl(whatsAppNumber);
+
+        //then
+        expect(url).toBe('https://wa.me/972501234567');
+    });
+});
 
 describe('whatsAppChatUrl', () => {
     it('builds a wa.me link with the message encoded', () => {

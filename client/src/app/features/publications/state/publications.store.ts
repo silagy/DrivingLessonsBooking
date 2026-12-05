@@ -24,6 +24,7 @@ import { PublishPublicationRequest } from '../data/publish-publication.request';
 import { ReopenPublicationRequest } from '../data/reopen-publication.request';
 import { TeacherOptionsApiService } from '../data/teacher-options-api.service';
 import { SlotCountForGetPublicationDashboardResponse } from '../data/get-publication-dashboard.response';
+import { ClosedWeekStudents, closedWeekStudentsOf } from '../domain/closed-week-students';
 import { ReminderRow } from '../domain/reminder-row.model';
 import { TeacherOption } from '../domain/teacher-option.model';
 import { ReminderMessageInput, reminderMessageParams, whatsAppChatUrl } from '../domain/whatsapp-reminder';
@@ -101,6 +102,35 @@ export class PublicationsStore {
                     ? this.api.findStudentsWithoutSubmission(params.publicationId, params.teacherId)
                     : this.api.findSchoolStudentsWithoutSubmission(params.publicationId),
             ),
+    });
+
+    private readonly closedWeekResource = resource({
+        params: () => {
+            const publication = this.publication();
+
+            if (publication?.state !== PublicationState.closed) {
+                return undefined;
+            }
+
+            if (this.auth.isAdministrator()) {
+                return { publicationId: publication.id, teacherId: null };
+            }
+
+            const teacherId = this.auth.teacherId();
+
+            return teacherId ? { publicationId: publication.id, teacherId } : undefined;
+        },
+        loader: ({ params }) =>
+            firstValueFrom(
+                params.teacherId
+                    ? this.api.findStudentSubmissions(params.publicationId, params.teacherId)
+                    : this.api.findSchoolStudentSubmissions(params.publicationId),
+            ),
+    });
+
+    private readonly closedWeekTeacherIdState = linkedSignal<string | undefined, string | null>({
+        source: () => this.publication()?.id,
+        computation: () => null,
     });
 
     private readonly hebrewResource = resource({
@@ -268,6 +298,26 @@ export class PublicationsStore {
         this.remindersResource.error() || this.hebrewResource.error() ? 'publications.reminders.loadFailed' : null,
     );
 
+    readonly closedWeekTeacherId = this.closedWeekTeacherIdState.asReadonly();
+
+    readonly closedWeekStudents = computed<ClosedWeekStudents | null>(() => {
+        if (!this.closedWeekResource.hasValue()) {
+            return null;
+        }
+
+        const teacherId = this.closedWeekTeacherIdState();
+
+        return closedWeekStudentsOf(
+            this.closedWeekResource.value().filter((student) => !teacherId || student.teacherId === teacherId),
+        );
+    });
+
+    readonly closedWeekIsLoading = this.closedWeekResource.isLoading;
+
+    readonly closedWeekError = computed(() =>
+        this.closedWeekResource.error() ? 'publications.closedWeek.loadFailed' : null,
+    );
+
     readonly hasPublication = computed(() => this.publication() !== undefined);
 
     readonly isLoading = computed(
@@ -312,6 +362,14 @@ export class PublicationsStore {
         }
 
         this.reminderTeacherIdState.set(teacherId);
+    }
+
+    selectClosedWeekTeacher(teacherId: string | null): void {
+        if (!this.auth.isAdministrator()) {
+            return;
+        }
+
+        this.closedWeekTeacherIdState.set(teacherId);
     }
 
     async publish(request: PublishPublicationRequest): Promise<void> {

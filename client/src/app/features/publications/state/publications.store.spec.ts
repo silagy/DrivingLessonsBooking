@@ -14,6 +14,7 @@ import { SlotState } from '../../../shared/models/slot-state.enum';
 import { SlotWindow } from '../../../shared/models/slot-window.enum';
 import { GetPublicationDashboardResponse } from '../data/get-publication-dashboard.response';
 import { ItemForFindSlotRequestsResponse } from '../data/item-for-find-slot-requests.response';
+import { ItemForFindStudentSubmissionsResponse } from '../data/item-for-find-student-submissions.response';
 import { ItemForFindStudentsWithoutSubmissionResponse } from '../data/item-for-find-students-without-submission.response';
 import { GetPublicationResponse } from '../data/get-publication.response';
 import { ItemForFindTeachersResponse } from '../data/item-for-find-teachers.response';
@@ -105,6 +106,42 @@ const STUDENTS_WITHOUT_SUBMISSION: ItemForFindStudentsWithoutSubmissionResponse[
     },
 ];
 
+const STUDENT_SUBMISSIONS: ItemForFindStudentSubmissionsResponse[] = [
+    {
+        studentId: 'student-noa',
+        studentName: 'Noa',
+        teacherId: 'teacher-a',
+        teacherName: 'Teacher A',
+        phone: '050-1234567',
+        whatsAppNumber: '972501234567',
+        isActive: true,
+        slotRequestCount: 0,
+        targetCount: null,
+    },
+    {
+        studentId: 'student-omer',
+        studentName: 'Omer',
+        teacherId: 'teacher-a',
+        teacherName: 'Teacher A',
+        phone: '052-7654321',
+        whatsAppNumber: '972527654321',
+        isActive: true,
+        slotRequestCount: 2,
+        targetCount: 2,
+    },
+    {
+        studentId: 'student-dana',
+        studentName: 'Dana',
+        teacherId: 'teacher-b',
+        teacherName: 'Teacher B',
+        phone: '03-1234567',
+        whatsAppNumber: null,
+        isActive: false,
+        slotRequestCount: 5,
+        targetCount: 3,
+    },
+];
+
 interface SignedInAs {
     userId: string;
     isAdministrator: boolean;
@@ -166,6 +203,8 @@ function createStore(
                     findSlotRequests: vi.fn(() => NEVER),
                     findStudentsWithoutSubmission: vi.fn(() => of([])),
                     findSchoolStudentsWithoutSubmission: vi.fn(() => of([])),
+                    findStudentSubmissions: vi.fn(() => of([])),
+                    findSchoolStudentSubmissions: vi.fn(() => of([])),
                     ...api,
                 },
             },
@@ -730,5 +769,158 @@ describe('PublicationsStore reminders', () => {
         //then
         expect(store.reminderRows()).toEqual([]);
         expect(store.remindersAreLoading()).toBe(false);
+    });
+});
+
+describe('PublicationsStore closed-week students', () => {
+    const CLOSED_PUBLICATION: GetPublicationResponse = { ...OPEN_PUBLICATION, state: PublicationState.closed };
+
+    const NEXT_WEEK_CLOSED_PUBLICATION: GetPublicationResponse = {
+        ...CLOSED_PUBLICATION,
+        id: 'publication-2',
+        weekStart: '2026-10-11',
+        weekNumber: 42,
+    };
+
+    function closedWeek(
+        user: SignedInAs = ADMINISTRATOR,
+        api: Partial<Record<keyof PublicationsApiService, unknown>> = {},
+    ) {
+        const store = createStore(of(TEACHERS), of(CLOSED_PUBLICATION), user, {
+            getDashboard: () => of({ ...OPEN_DASHBOARD, state: PublicationState.closed }),
+            findSchoolStudentSubmissions: vi.fn(() => of(STUDENT_SUBMISSIONS)),
+            findStudentSubmissions: vi.fn(() => of(STUDENT_SUBMISSIONS.slice(0, 2))),
+            ...api,
+        });
+
+        return { store, api: TestBed.inject(PublicationsApiService) };
+    }
+
+    function teacherIdsOf(store: PublicationsStore): string[] {
+        const students = store.closedWeekStudents();
+
+        return [...(students?.notSubmitted ?? []), ...(students?.submitted ?? [])].map((group) => group.teacherId);
+    }
+
+    it('loads the school list while the publication is closed, for an administrator', async () => {
+        //given
+        const { store, api } = closedWeek();
+
+        //when
+        await vi.waitFor(() => expect(store.closedWeekStudents()).not.toBeNull());
+
+        //then
+        expect(api.findSchoolStudentSubmissions).toHaveBeenCalledTimes(1);
+        expect(api.findSchoolStudentSubmissions).toHaveBeenCalledWith('publication-1');
+        expect(api.findStudentSubmissions).not.toHaveBeenCalled();
+        expect(store.closedWeekStudents()).toMatchObject({
+            notSubmittedCount: 1,
+            submittedCount: 2,
+            withoutFlexibilityCount: 1,
+        });
+        expect(store.closedWeekIsLoading()).toBe(false);
+        expect(store.closedWeekError()).toBeNull();
+    });
+
+    it('loads the own list while closed, for a teacher-role user', async () => {
+        //given
+        const { store, api } = closedWeek(TEACHER_A);
+
+        //when
+        await vi.waitFor(() => expect(store.closedWeekStudents()).not.toBeNull());
+
+        //then
+        expect(api.findStudentSubmissions).toHaveBeenCalledTimes(1);
+        expect(api.findStudentSubmissions).toHaveBeenCalledWith('publication-1', 'teacher-a');
+        expect(api.findSchoolStudentSubmissions).not.toHaveBeenCalled();
+        expect(store.closedWeekStudents()?.submittedCount).toBe(1);
+    });
+
+    it('does not load the list while the publication is open', async () => {
+        for (const state of [PublicationState.draft, PublicationState.published, PublicationState.open]) {
+            //given
+            TestBed.resetTestingModule();
+            const { store, api } = closedWeek(ADMINISTRATOR, {
+                getByWeek: () => of({ ...OPEN_PUBLICATION, state }),
+                getDashboard: () => of({ ...OPEN_DASHBOARD, state }),
+            });
+
+            //when
+            await vi.waitFor(() => expect(store.state()).toBe(state));
+            await TestBed.inject(ApplicationRef).whenStable();
+
+            //then
+            expect(api.findSchoolStudentSubmissions).not.toHaveBeenCalled();
+            expect(api.findStudentSubmissions).not.toHaveBeenCalled();
+            expect(store.closedWeekStudents()).toBeNull();
+        }
+    });
+
+    it('filters to one teacher and back', async () => {
+        //given
+        const { store, api } = closedWeek();
+        await vi.waitFor(() => expect(store.closedWeekStudents()).not.toBeNull());
+
+        //when
+        store.selectClosedWeekTeacher('teacher-b');
+
+        //then
+        expect(store.closedWeekTeacherId()).toBe('teacher-b');
+        expect(teacherIdsOf(store)).toEqual(['teacher-b']);
+        expect(store.closedWeekStudents()?.notSubmittedCount).toBe(0);
+
+        //when
+        store.selectClosedWeekTeacher(null);
+
+        //then
+        expect(store.closedWeekTeacherId()).toBeNull();
+        expect(teacherIdsOf(store)).toEqual(['teacher-a', 'teacher-a', 'teacher-b']);
+        expect(api.findSchoolStudentSubmissions).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores the teacher filter for a teacher-role user', async () => {
+        //given
+        const { store } = closedWeek(TEACHER_A);
+        await vi.waitFor(() => expect(store.closedWeekStudents()).not.toBeNull());
+
+        //when
+        store.selectClosedWeekTeacher('teacher-b');
+
+        //then
+        expect(store.closedWeekTeacherId()).toBeNull();
+        expect(teacherIdsOf(store)).toEqual(['teacher-a', 'teacher-a']);
+    });
+
+    it('resets the filter when the publication changes', async () => {
+        //given
+        const { store } = closedWeek(ADMINISTRATOR, {
+            getByWeek: (week: string) =>
+                of(week === NEXT_WEEK_CLOSED_PUBLICATION.weekStart ? NEXT_WEEK_CLOSED_PUBLICATION : CLOSED_PUBLICATION),
+        });
+        await vi.waitFor(() => expect(store.closedWeekStudents()).not.toBeNull());
+        store.selectClosedWeekTeacher('teacher-b');
+
+        //when
+        store.selectWeek(NEXT_WEEK_CLOSED_PUBLICATION.weekStart);
+        await vi.waitFor(() => expect(store.publication()?.id).toBe('publication-2'));
+
+        //then
+        expect(store.closedWeekTeacherId()).toBeNull();
+    });
+
+    it('reports a load failure', async () => {
+        //given
+        const { store } = closedWeek(ADMINISTRATOR, {
+            findSchoolStudentSubmissions: vi.fn(() =>
+                throwError(() => new HttpErrorResponse({ status: HTTP_INTERNAL_SERVER_ERROR })),
+            ),
+        });
+
+        //when
+        await vi.waitFor(() => expect(store.closedWeekError()).toBe('publications.closedWeek.loadFailed'));
+
+        //then
+        expect(store.closedWeekStudents()).toBeNull();
+        expect(store.closedWeekIsLoading()).toBe(false);
     });
 });
