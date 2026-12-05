@@ -2,6 +2,7 @@ using ClosedXML.Excel;
 using DrivingLessons.Application.Abstractions;
 using DrivingLessons.Application.Common.Exceptions;
 using DrivingLessons.Application.Queries;
+using DrivingLessons.Application.Queries.FindStudentsWithoutSubmission;
 using DrivingLessons.Application.Queries.GetWeekSchedule;
 using DrivingLessons.Domain.Entities;
 using DrivingLessons.Domain.Repositories;
@@ -20,10 +21,12 @@ public class ExcelGeneratorTest
     private const int StudentNameColumn = 3;
     private const int TeacherColumnWithTeacher = 3;
     private const int StudentNameColumnWithTeacher = 4;
+    private const string NotSubmittedSheetName = "לא הגישו";
 
     private IPublicationRepository publicationRepository = null!;
     private IWeekScheduleQueries weekScheduleQueries = null!;
     private ISubmissionQueries submissionQueries = null!;
+    private IStudentQueries studentQueries = null!;
     private ExcelGenerator generator = null!;
     private Publication publication = null!;
     private TeacherId teacherId = null!;
@@ -34,7 +37,8 @@ public class ExcelGeneratorTest
         publicationRepository = A.Fake<IPublicationRepository>();
         weekScheduleQueries = A.Fake<IWeekScheduleQueries>();
         submissionQueries = A.Fake<ISubmissionQueries>();
-        generator = new ExcelGenerator(publicationRepository, weekScheduleQueries, submissionQueries);
+        studentQueries = A.Fake<IStudentQueries>();
+        generator = new ExcelGenerator(publicationRepository, weekScheduleQueries, submissionQueries, studentQueries);
         publication = Publication.Create(WeekStart.Of(new DateOnly(2026, 10, 4)));
         teacherId = TeacherId.New();
 
@@ -52,10 +56,12 @@ public class ExcelGeneratorTest
             .Returns(new Dictionary<Guid, int>());
         A.CallTo(() => submissionQueries.GetSlotRequestDetailsAsync(A<Guid>._))
             .Returns(Array.Empty<SlotRequestDetail>());
+        A.CallTo(() => studentQueries.FindWithoutSubmissionAsync(A<Guid>._, A<Guid?>._))
+            .Returns(Array.Empty<ItemForFindStudentsWithoutSubmissionResponse>());
     }
 
     [TestMethod]
-    public async Task Workbook_Is_The_Summary_Only_When_There_Are_No_Requests()
+    public async Task Workbook_Is_The_Summary_And_Not_Submitted_When_There_Are_No_Requests()
     {
         //given
 
@@ -63,7 +69,7 @@ public class ExcelGeneratorTest
         var excel = await generator.GenerateAsync(publication.Id, teacherId);
 
         //then
-        WorkbookOf(excel).Worksheets.Select(x => x.Name).ShouldBe([SummarySheet.Name]);
+        WorkbookOf(excel).Worksheets.Select(x => x.Name).ShouldBe([SummarySheet.Name, NotSubmittedSheetName]);
     }
 
     [TestMethod]
@@ -87,7 +93,8 @@ public class ExcelGeneratorTest
             [
                 SummarySheet.Name,
                 "Alpha",
-                "Zeta"
+                "Zeta",
+                NotSubmittedSheetName
             ]);
     }
 
@@ -140,7 +147,8 @@ public class ExcelGeneratorTest
             [
                 SummarySheet.Name,
                 "Corolla",
-                "Corolla (2)"
+                "Corolla (2)",
+                NotSubmittedSheetName
             ]);
         workbook.Worksheet("Corolla").Cell(1, 1).GetText().ShouldBe("Corolla");
         workbook.Worksheet("Corolla (2)").Cell(1, 1).GetText().ShouldBe("Corolla");
@@ -212,7 +220,98 @@ public class ExcelGeneratorTest
     }
 
     [TestMethod]
-    public async Task School__Workbook_Is_The_Summary_Only_When_There_Are_No_Requests()
+    public async Task Not_Submitted_Sheet_Lists_Name_Phone_And_Car_Ordered_By_Name()
+    {
+        //given
+        ItemForFindStudentsWithoutSubmissionResponse[] students =
+        [
+            Missing("Yael", "Smoke Teacher", "03-6123456", "ג'ילי - 25443704"),
+            Missing("Avi", "Smoke Teacher", "050-1234567", "קיה - 11122233")
+        ];
+
+        A.CallTo(() => studentQueries.FindWithoutSubmissionAsync(publication.Id.Value, teacherId.Value))
+            .Returns(students);
+
+        //when
+        var excel = await generator.GenerateAsync(publication.Id, teacherId);
+
+        //then
+        var sheet = WorkbookOf(excel).Worksheet(NotSubmittedSheetName);
+        RowOf(sheet, 1, 3).ShouldBe(["שם התלמיד/ה", "טלפון", "רכב"]);
+        RowOf(sheet, 2, 3).ShouldBe(["Avi", "050-1234567", "קיה - 11122233"]);
+        RowOf(sheet, 3, 3).ShouldBe(["Yael", "03-6123456", "ג'ילי - 25443704"]);
+        sheet.RightToLeft.ShouldBeTrue();
+    }
+
+    [TestMethod]
+    public async Task Not_Submitted_Sheet_Asks_For_The_Teachers_Students()
+    {
+        //given
+
+        //when
+        await generator.GenerateAsync(publication.Id, teacherId);
+
+        //then
+        A.CallTo(() => studentQueries.FindWithoutSubmissionAsync(publication.Id.Value, teacherId.Value))
+            .MustHaveHappenedOnceExactly();
+    }
+
+    [TestMethod]
+    public async Task Not_Submitted_Sheet_Says_Everyone_Submitted_When_No_One_Is_Missing()
+    {
+        //given
+
+        //when
+        var excel = await generator.GenerateAsync(publication.Id, teacherId);
+
+        //then
+        var sheet = WorkbookOf(excel).Worksheet(NotSubmittedSheetName);
+        sheet.Cell(2, 1).GetText().ShouldBe("כל התלמידים הגישו");
+        sheet.Cell(3, 1).IsEmpty().ShouldBeTrue();
+    }
+
+    [TestMethod]
+    public async Task Not_Submitted_Sheet_Comes_After_The_Car_Sheets()
+    {
+        //given
+        A.CallTo(() => submissionQueries.GetSlotRequestDetailsAsync(publication.Id.Value, teacherId.Value))
+            .Returns([Request(Guid.NewGuid(), "מאזדה", "Smoke Student A")]);
+        A.CallTo(() => studentQueries.FindWithoutSubmissionAsync(publication.Id.Value, teacherId.Value))
+            .Returns([Missing("Avi", "Smoke Teacher", "050-1234567", "מאזדה")]);
+
+        //when
+        var excel = await generator.GenerateAsync(publication.Id, teacherId);
+
+        //then
+        WorkbookOf(excel).Worksheets.Select(x => x.Name).ShouldBe(
+            [
+                SummarySheet.Name,
+                "מאזדה",
+                NotSubmittedSheetName
+            ]);
+    }
+
+    [TestMethod]
+    public async Task A_Car_Named_Like_The_Not_Submitted_Sheet_Gets_A_Number()
+    {
+        //given
+        A.CallTo(() => submissionQueries.GetSlotRequestDetailsAsync(publication.Id.Value, teacherId.Value))
+            .Returns([Request(Guid.NewGuid(), NotSubmittedSheetName, "Smoke Student A")]);
+
+        //when
+        var excel = await generator.GenerateAsync(publication.Id, teacherId);
+
+        //then
+        WorkbookOf(excel).Worksheets.Select(x => x.Name).ShouldBe(
+            [
+                SummarySheet.Name,
+                $"{NotSubmittedSheetName} (2)",
+                NotSubmittedSheetName
+            ]);
+    }
+
+    [TestMethod]
+    public async Task School__Workbook_Is_The_Summary_And_Not_Submitted_When_There_Are_No_Requests()
     {
         //given
 
@@ -220,7 +319,7 @@ public class ExcelGeneratorTest
         var excel = await generator.GenerateForSchoolAsync(publication.Id);
 
         //then
-        WorkbookOf(excel).Worksheets.Select(x => x.Name).ShouldBe([SummarySheet.Name]);
+        WorkbookOf(excel).Worksheets.Select(x => x.Name).ShouldBe([SummarySheet.Name, NotSubmittedSheetName]);
     }
 
     [TestMethod]
@@ -248,7 +347,8 @@ public class ExcelGeneratorTest
             [
                 SummarySheet.Name,
                 "Alpha",
-                "Corolla"
+                "Corolla",
+                NotSubmittedSheetName
             ]);
         var corolla = workbook.Worksheet("Corolla");
         corolla.Cell(HeaderRow, TeacherColumnWithTeacher).GetText().ShouldBe("מורה");
@@ -289,6 +389,31 @@ public class ExcelGeneratorTest
         summary.Cell(3, 2).GetValue<int>().ShouldBe(1);
         summary.Cell(8, 1).GetText().ShouldBe("Smoke Teacher B");
         summary.Cell(10, 2).GetValue<int>().ShouldBe(3);
+    }
+
+    [TestMethod]
+    public async Task School__Not_Submitted_Sheet_Has_A_Teacher_Column_Ordered_By_Teacher_Then_Name()
+    {
+        //given
+        ItemForFindStudentsWithoutSubmissionResponse[] students =
+        [
+            Missing("Yael", "משה כהן", "03-6123456", "ג'ילי - 25443704"),
+            Missing("Avi", "משה כהן", "050-1234567", "קיה - 11122233"),
+            Missing("Noa", "דנה לוי", "052-7654321", "מאזדה - 33344455")
+        ];
+
+        A.CallTo(() => studentQueries.FindWithoutSubmissionAsync(publication.Id.Value, null))
+            .Returns(students);
+
+        //when
+        var excel = await generator.GenerateForSchoolAsync(publication.Id);
+
+        //then
+        var sheet = WorkbookOf(excel).Worksheet(NotSubmittedSheetName);
+        RowOf(sheet, 1, 4).ShouldBe(["שם התלמיד/ה", "מורה", "טלפון", "רכב"]);
+        RowOf(sheet, 2, 4).ShouldBe(["Noa", "דנה לוי", "052-7654321", "מאזדה - 33344455"]);
+        sheet.Cell(3, 1).GetText().ShouldBe("Avi");
+        sheet.Cell(4, 1).GetText().ShouldBe("Yael");
     }
 
     [TestMethod]
@@ -350,6 +475,31 @@ public class ExcelGeneratorTest
             1,
             1,
             null);
+    }
+
+    private static ItemForFindStudentsWithoutSubmissionResponse Missing(
+        string studentName,
+        string teacherName,
+        string phone,
+        string carName)
+    {
+        return new ItemForFindStudentsWithoutSubmissionResponse
+        {
+            StudentId = Guid.NewGuid(),
+            StudentName = studentName,
+            TeacherId = Guid.NewGuid(),
+            TeacherName = teacherName,
+            Phone = phone,
+            CarName = carName
+        };
+    }
+
+    private static string[] RowOf(IXLWorksheet sheet, int row, int columnCount)
+    {
+        return Enumerable
+                   .Range(1, columnCount)
+                   .Select(column => sheet.Cell(row, column).GetText())
+                   .ToArray();
     }
 
     private static string[] StudentsOn(IXLWorksheet sheet)

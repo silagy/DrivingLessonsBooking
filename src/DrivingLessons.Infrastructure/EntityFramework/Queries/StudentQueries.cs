@@ -129,6 +129,8 @@ public class StudentQueries : IStudentQueries
                         on student.TeacherId equals weekSchedule.TeacherId
                     join teacher in dbContext.Teachers
                         on student.TeacherId equals teacher.Id
+                    join car in dbContext.Cars.IgnoreQueryFilters([QueryFilters.CarNotDeleted])
+                        on student.CarId equals car.Id
                     where weekSchedule.WeekStart == weekStart
                           && !dbContext.Submissions.Any(submission =>
                                  submission.PublicationId == resolvedPublicationId
@@ -140,7 +142,8 @@ public class StudentQueries : IStudentQueries
                         StudentName = student.Name,
                         student.Phone,
                         TeacherId = teacher.Id,
-                        TeacherName = teacher.Name
+                        TeacherName = teacher.Name,
+                        CarName = car.Name
                     };
 
         var rows = await query.ToListAsync();
@@ -153,7 +156,8 @@ public class StudentQueries : IStudentQueries
                        TeacherId = x.TeacherId.Value,
                        TeacherName = x.TeacherName.Value,
                        Phone = x.Phone.Value,
-                       WhatsAppNumber = x.Phone.ToWhatsAppNumber()?.Value
+                       WhatsAppNumber = x.Phone.ToWhatsAppNumber()?.Value,
+                       CarName = x.CarName.Value
                    })
                    .ToList();
     }

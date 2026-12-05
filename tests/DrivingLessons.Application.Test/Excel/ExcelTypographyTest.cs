@@ -1,6 +1,7 @@
 using ClosedXML.Excel;
 using DrivingLessons.Application.Abstractions;
 using DrivingLessons.Application.Queries;
+using DrivingLessons.Application.Queries.FindStudentsWithoutSubmission;
 using DrivingLessons.Application.Queries.GetWeekSchedule;
 using DrivingLessons.Domain.Entities;
 using DrivingLessons.Domain.Repositories;
@@ -54,6 +55,7 @@ public class ExcelTypographyTest
         var publicationRepository = A.Fake<IPublicationRepository>();
         var weekScheduleQueries = A.Fake<IWeekScheduleQueries>();
         var submissionQueries = A.Fake<ISubmissionQueries>();
+        var studentQueries = A.Fake<IStudentQueries>();
         var slots = FullGrid();
         var schedule = new GetWeekScheduleResponse
         {
@@ -90,8 +92,10 @@ public class ExcelTypographyTest
             .Returns(counts);
         A.CallTo(() => submissionQueries.GetSlotRequestDetailsAsync(publication.Id.Value))
             .Returns([request]);
+        A.CallTo(() => studentQueries.FindWithoutSubmissionAsync(A<Guid>._, A<Guid?>._))
+            .Returns(Array.Empty<ItemForFindStudentsWithoutSubmissionResponse>());
 
-        return new ExcelGenerator(publicationRepository, weekScheduleQueries, submissionQueries);
+        return new ExcelGenerator(publicationRepository, weekScheduleQueries, submissionQueries, studentQueries);
     }
 
     private static List<SlotForGetWeekScheduleResponse> FullGrid()

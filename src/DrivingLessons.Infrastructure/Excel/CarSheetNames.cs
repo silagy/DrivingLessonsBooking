@@ -21,6 +21,7 @@ public static class CarSheetNames
     private static readonly string[] ReservedNames =
     [
         SummarySheet.Name,
+        NotSubmittedSheet.Name,
         "History"
     ];
 
