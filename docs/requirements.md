@@ -148,10 +148,11 @@ One number: **minutes from submission-window close to a usable Excel file.** Tar
 - The admin may extend the deadline before close, or reopen after close.
 - **Versioning rule:** every window close event fires the email. The email subject carries an incrementing version number (e.g., "בקשות לשבוע 25 - משה כהן - גרסה 2"; the email is Hebrew, see decision #22) so the teacher always knows whether a previously received file is stale.
 - The Excel is also available for **on-demand download** in the app (Administrators, and the teacher's Teacher-role User) at any time, including mid-window.
+- **This week's Students, after close:** while the Publication is `Closed`, the dashboard lists the week's Students under the grid in two groups. "לא הגישו" comes first and is open: the active Students whose current Teacher has a Week Schedule that week and who have no Submission in the Publication (the same rule as the list during the window). "הגישו" is folded until opened: every Student with a Submission in the Publication, under the Teacher whose Week Schedule it was made against, an Inactive Student included and tagged as such, each with their number of Slot Requests (a `Double` counts once) and their target count. A submitted Student whose Slot Requests equal a target of 1 or 2 is marked **בלי גמישות** (decision #28). Each mobile phone has a small WhatsApp icon that opens an empty chat with the Student. Scoping is as during the window: an Administrator sees the whole school with a teacher filter and Teacher sub-headings, a Teacher-role User their own teacher's Students. The list reflects the page load and writes nothing.
 ### 6.5 Teacher-role User
 1. Sign in and land on the teacher's own Week Schedules.
 2. Mark the teacher's own slots Open or Unavailable for a week the Administrator created.
-3. See the teacher's own Publications with their state, submissions, share link and Excel download, and the teacher's own Students who haven't submitted, with their phones.
+3. See the teacher's own Publications with their state, submissions, share link and Excel download, and the teacher's own Students who haven't submitted, with their phones. On a closed week, also the teacher's own Students who did submit, with their Slot Request and target counts (6.4).
 4. Teachers & Cars, Students, Roster and Users are not shown, and reaching another teacher's data, even by typing a URL, is refused.
 ## 7. Student Flow
  
@@ -196,7 +197,7 @@ The same holds for the student's target: a `Double` pick counts once toward "pic
 - Light, Dark or System (the default) appearance, chosen per device in the admin drawer or user menu; sign-in and the Student form follow the device's saved choice or its system setting.
 ## 9. Excel Output Specification
  
-One file per teacher per publication: a summary sheet, then one request-detail sheet per car. Administrators can also download one file for all teachers (see All-Teachers File below).
+One file per teacher per publication: a summary sheet, then one request-detail sheet per car, then the Not Submitted Sheet. Administrators can also download one file for all teachers (see All-Teachers File below).
  
 ### Sheet 1: Summary Grid
 - Rows: slots (Morning / Noon / Afternoon / Evening)
@@ -205,7 +206,7 @@ One file per teacher per publication: a summary sheet, then one request-detail s
 - `Unavailable` slots visually marked as blocked
 - Friday Afternoon/Evening cells do not exist
 ### Car Sheets: Request Detail
-One sheet per car that has slot requests, after the summary, named after the car and ordered by car name. A name Excel cannot take is made safe (refused characters become `-`, cut to 31 characters, ` (2)` added to a repeated name). Row 1 is the car's full name; then one row per slot request on that car, sorted by day, then slot, then student name. With no slot requests the file is the summary sheet only.
+One sheet per car that has slot requests, after the summary, named after the car and ordered by car name. A name Excel cannot take is made safe (refused characters become `-`, cut to 31 characters, ` (2)` added to a repeated name). Row 1 is the car's full name; then one row per slot request on that car, sorted by day, then slot, then student name. With no slot requests there are no car sheets, and the file is the summary and the Not Submitted Sheet.
  
 | Column | Content |
 |---|---|
@@ -220,6 +221,17 @@ One sheet per car that has slot requests, after the summary, named after the car
 National ID, phone and transmission were removed at the customer's request (October 2026).
 Rank was removed at the customer's request (October 2026); students still rank their picks on the form.
 The car column became a sheet per car at the customer's request (November 2026).
+
+### Not Submitted Sheet
+After the car sheets, a sheet named `לא הגישו` lists the teacher's Students who sent nothing: active Students whose current Teacher is this teacher and who have no Submission in the Publication, ordered by Student name (customer request, December 2026). The sheet is always there: when every Student submitted, row 2 says `כל התלמידים הגישו`. A car with that name gets the sheet name `לא הגישו (2)`.
+
+| Column | Content |
+|---|---|
+| Student name | Full name |
+| Phone | The phone as entered |
+| Car | The Student's current car name, a deleted car included |
+
+No national ID. The phone is back here, unlike the car sheets, because it is what the teacher needs to chase the Student (decision #28). A file downloaded mid-window lists who hasn't submitted yet; the file emailed at close lists who didn't submit by the close.
  
 ### Delivery
 - **Automatic:** emailed to the teacher's contact email at every window close (versioned per 6.4). A failed send is retried for about two hours; a Teacher never receives the same version twice
@@ -230,6 +242,7 @@ Administrators can also download one file for the whole week (customer request, 
 
 - **`סיכום`:** one grid per Teacher with a Week Schedule that week, ordered by Teacher name, including Teachers without requests. Each grid has the Teacher's name as a bold title row, then the same day × slot grid as the teacher's file (counts, Unavailable slots blocked), then a blank row.
 - **Car sheets:** one sheet per car with slot requests, across all Teachers. A car shared by several Teachers has one sheet holding every Teacher's requests. Names, order and the title row follow the teacher's file; a Teacher column (`מורה`) comes after the slot column, and rows sort by day, then slot, then Teacher, then student name. The Teacher is the one whose Week Schedule the request was made against.
+- **`לא הגישו`:** after the car sheets, the Not Submitted Sheet for every Teacher with a Week Schedule that week, with a Teacher column (`מורה`) after the name, ordered by Teacher and then Student name.
 - **Where:** a button on the dashboard (Open and Closed weeks) and an "All teachers" row above each closed week in History, both for Administrators only.
 ## 10. Non-Functional Requirements
  
@@ -269,6 +282,7 @@ Administrators can also download one file for the whole week (customer request, 
 | 25 | **Administrators manage students by hand**: add, edit details (national ID included), Change Teacher with one of the new teacher's cars, Change Car among the current teacher's cars, deactivate and reactivate. A teacher or car can't be deleted, and a car can't be unassigned from a teacher, while active students depend on it; a student can't be reactivated onto a deleted teacher or car or a car that isn't the teacher's | Students change teacher or car mid-course and the school must record it in the app; since the roster no longer overwrites it (#23), the rule that a student's car is one of their teacher's cars is enforced at every entry point (spec #82) |
 | 26 | **More slots, better chance**: the student form says the number of slots doesn't have to match the number of lessons, calls a slot שיעור אפשרי in Hebrew, and suggests adding slots while a list holds fewer than the target plus two | Customer feedback (October 2026): students sent one slot for one lesson, or two for two, which left no room to schedule them. The minimum was deliberately not raised: it would block students who truly have little time, instead of persuading the rest |
 | 27 | **WhatsApp reminders are click-to-chat links from the sender's own WhatsApp; DriveCal records nothing** | Students forget to submit; the list and the pre-written message replace writing to each one by hand, and need no Meta onboarding (the notifications module stays the automated route) |
+| 28 | **After close, the dashboard lists who submitted and how much, and the Excel gains a `לא הגישו` sheet**: not-submitted Students first, submitted ones folded with their Slot Request and target counts, and the **בלי גמישות** mark on a Student whose Slot Requests equal a target of 1 or 2 (6.4, 9) | The list of Students who haven't submitted disappeared exactly when the teacher sits down to build the week, a Student with too few Slot Requests was as hard to schedule as one with none, and a Student missing from every car sheet was invisible in the file the teacher books from. The mark is the exact case behind decision #26; three of three or more leaves the teacher enough room ([intent](modules/publications/closed-week-submissions-intent.md), customer request, December 2026) |
  
 ## 12. Explicitly Deferred (v2 candidates)
  

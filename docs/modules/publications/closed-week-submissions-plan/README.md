@@ -163,4 +163,47 @@ Client:
 
 ## Manual verification
 
-Filled in by Task 5.
+Task 5, 5 December 2026, against the running app (API on port 5480, the client dev server proxied to it, the compose Postgres) in the built-in browser. Publication `8c1e95c9` (week 2026-10-25) is `Closed`, with 3 Submissions across 2 Teachers and 52 Students not submitted, school-wide, across 2 Teachers (3 Teachers in all). The dev data holds real-looking names and phones, so the walk-through compared through the DOM and the API and recorded counts only. Test variations, all reverted afterwards: the Publication's state set by SQL to `Open` and then `Published` for step 6 (back to `Closed`), the one 1-of-1 Student renamed to a 40-character Hebrew name for step 5.4 (the original name restored, compared byte for byte), and Task 2's smoke Teacher-role User restored with a temporary password (soft-deleted again after; its old token then got 401).
+
+| # | Check | Result |
+|---|-------|--------|
+| 1 | Administrator, Hebrew: the section against `school-student-submissions` | "התלמידים השבוע (55)"; "לא הגישו (52)" open with 52 rows = the 52 `targetCount: null` items, same order, names, phones; "הגישו (3)" folded (`aria-expanded="false"`, no rows rendered) |
+| 1 | Unfold "הגישו" | 3 rows = the 3 submitted items, same order; counts `3 · 1`, `3 · 1`, `1 · 1`; only the 1-of-1 row has the tag (lock icon, `title` "ביקשו 1 שיעורים ונתנו רק 1 שיעורים אפשריים") and the tint (`#FFF5FB`); chevron rotated |
+| 1 | Summary line | "52 לא הגישו, 3 הגישו, מהם 1 בלי גמישות · נכון ל-..." (1 = the API's items with slot requests equal to a target ≤ 2) |
+| 1 | Sub-headings | 4: 2 Teachers under "לא הגישו", 2 under "הגישו" |
+| 2 | Filter to one Teacher | 23 + 2 rows, no sub-headings, summary "23 לא הגישו, 2 הגישו · ..." (no "מהם" part with 0 marked) |
+| 2 | Back to all Teachers | 52 + 3 rows, 4 sub-headings again; the network log has one `school-student-submissions` request from the page for the whole check (the other entries were the check's own fetches) |
+| 3 | WhatsApp links | 55 links, each `https://wa.me/{whatsAppNumber}` with no text, `target="_blank" rel="noopener"`, matching the API row by row. Every phone in this week is a mobile, so the "no link for `null`" case was not seen in the browser (it is covered by the component spec) |
+| 4 | Teacher-role User (smoke User, linked to the Teacher with 29 missing and 0 submitted) | 29 rows = own API list, same order and hrefs; "לא הגישו (29)", "הגישו (0)"; no filter, no sub-headings; the page called `student-submissions?teacherId=`; the school endpoint 403, another Teacher's list 404 |
+| 5 | English UI, dark scheme | no Hebrew left in the section apart from names: "This week's students (55)", "55 didn't submit..." summary, "Didn't submit (52)", "No possible lessons sent", "Submitted (3)", "N possible lessons · N requested", "No flexibility", tag title "Asked for 1 lessons and gave only 1 possible lessons", "Teacher" / "All teachers", aria "Open a WhatsApp chat with {name}". Dark tag `#FF8AD8` on `#3A0F2E` (7.7:1), flagged row `#24101F` |
+| 6 | Draft week (2026-09-27) | no section, no reminders list |
+| 6 | Same Publication set to `Open` | no section; the reminders list "עוד לא שלחו (52)" with 52 `wa.me/{number}?text=` buttons matching `school-students-without-submission`, as before this branch |
+| 6 | Same Publication set to `Published` | no section, no reminders list |
+| 7 | Writes | `pg_stat_user_tables` insert+update+delete total 15 before and 15 after two page loads (and four list fetches) and three Excel downloads, before any test variation |
+| 8 | Excel, teacher (23 missing) | 3 sheets, the last `לא הגישו`, right-to-left; header שם התלמיד/ה, טלפון, רכב; 23 rows = the API; car filled on every row |
+| 8 | Excel, school | 4 sheets, the last `לא הגישו`; header שם התלמיד/ה, מורה, טלפון, רכב; 52 rows = the API; car filled |
+| 8 | Excel, the Teacher whose Students all submitted | last sheet `לא הגישו` with the header and one `כל התלמידים הגישו` row |
+
+Phone measurement on `/publications?week=2026-10-25`, Administrator, "הגישו" unfolded, with the 40-character name on the 1-of-1 Student:
+
+| Width | Lang | Scheme | `scrollWidth` | `pageOverflows` | `clippedAtInlineEdge` | `shortTargets` | `smallText` | WhatsApp hit area | Stress row |
+|-------|------|--------|---------------|-----------------|-----------------------|----------------|-------------|-------------------|------------|
+| 390 | he | light | 390 | false | [] | [] | tag 12px | 55 links, 36px, on their rows | name 1 line, tag, phone and icon inside the row, tinted |
+| 390 | en | dark | 390 | false | [] | [] | tag 12px | 55, 36px | name 1 line, inside, tinted |
+| 360 | he | light | 360 | false | [] | [] | tag 12px | 55, 36px | name 2 lines, inside (145px row: name, phone, counts, tag stacked) |
+| 360 | en | dark | 360 | false | [] | [] | tag 12px | 55, 36px | name 2 lines, inside |
+
+Teacher-role User at 360 he: `scrollWidth` 360, nothing clipped, no short targets, no text under 13px, 29 WhatsApp links at 36px on their rows. The teacher filter is a 44px control (its inner combobox is 42px inside the 1px border). The only text under 13px is the tag text (12px), which is what the boards draw and what the app's other tags use; body text is 13px and up.
+
+Code fix made by this task: none.
+
+Not verified / differs from the design:
+- Task 4 cut three things to keep the component under the 4 kB style budget: the "everyone submitted" box has no check-mark circle (bold text in the muted box); the loading spinner sits in the same muted 110px box as the empty states, not a bare 180px area; the fold chevron is the text colour, not the boards' deep blue (`#003293`).
+- Small differences measured at 1024px against the "Dashboard (desktop)" board: name and phone at the app's 16px body size (the board draws 14px); the בלי גמישות tag at 12px with `1px 8px` padding (the board: 12.5px, `2px 10px`), as it shares the לא פעיל tag's class; the summary at 13px (13.5px); Teacher sub-headings bold and in the text colour (the board: semibold, `#3A3D44`); counts numbers bold (semibold); the teacher filter is the app's standard select, 42px tall (36px); the WhatsApp icon in `--app-success` (`#15803D`, 5:1 on white) rather than the board's `#1E8E4E`. Card, dots, avatars, row spacing, contact and counts columns, the tag colours, the row tint, the sub-heading panel and the fold button match.
+- The landline case (no WhatsApp link) and an Inactive Student's לא פעיל tag: no such Student in this week's data, and no data was changed for them; both are covered by the component spec.
+- The load-failed and no-Students states were not produced in the browser; the component spec covers them.
+- Opening a `wa.me` link: the dev phones may belong to real people, so no link was opened; the hrefs were compared with the API.
+- Screenshots: every check is a DOM, API or database measurement.
+- The emailed file at close was not sent (email is disabled in development); it is built by the same `ExcelGenerator` as the download.
+
+Suites (step 5.5), against Task 0: Domain.Test 381 (381), Application.Test 587 (570, +17), client 804 tests in 101 files (769 in 99, +35 and +2), all passing; `build --project client` passes with only the two known budget warnings.

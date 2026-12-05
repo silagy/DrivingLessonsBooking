@@ -1,6 +1,6 @@
 # Who Submitted and How Much, After Close - Intent
 
-**Status:** Agreed intent, input to planning
+**Status:** Implemented on `closed-week-submissions`
 **Date:** 5 December 2026
 **Modules:** `module:publications`, `module:excel`
 
