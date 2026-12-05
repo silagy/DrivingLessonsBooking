@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { providePrimeNG } from 'primeng/config';
+import en from '../../../../../../../public/i18n/en.json';
 import he from '../../../../../../../public/i18n/he.json';
 import { ClosedWeekStudents, StudentSubmissionRow } from '../../../domain/closed-week-students';
 import { TeacherOption } from '../../../domain/teacher-option.model';
@@ -105,6 +106,7 @@ interface SectionOptions {
     errorKey?: string | null;
     showTeacherFilter?: boolean;
     selectedTeacherId?: string | null;
+    lang?: 'he' | 'en';
 }
 
 async function render(options: SectionOptions): Promise<ComponentFixture<ClosedWeekStudentsComponent>> {
@@ -112,8 +114,8 @@ async function render(options: SectionOptions): Promise<ComponentFixture<ClosedW
         imports: [
             ClosedWeekStudentsComponent,
             TranslocoTestingModule.forRoot({
-                langs: { he },
-                translocoConfig: { availableLangs: ['he'], defaultLang: 'he' },
+                langs: { he, en },
+                translocoConfig: { availableLangs: ['he', 'en'], defaultLang: options.lang ?? 'he' },
             }),
         ],
         providers: [provideZonelessChangeDetection(), providePrimeNG()],
@@ -242,6 +244,24 @@ describe('ClosedWeekStudentsComponent', () => {
         //then
         expect(textOf(row.querySelector('.closed-week__counts > span'))).toBe('שיעור אפשרי אחד · מבוקש אחד');
         expect(row.querySelector('[title]')?.getAttribute('title')).toBe('ביקשו שיעור אחד ונתנו רק שיעור אפשרי אחד');
+    });
+
+    it('words a one-of-one student and the summary in the English singular', async () => {
+        //given
+        const fixture = await render({ students: ONE_OF_EACH, lang: 'en' });
+
+        //when
+        await unfold(fixture);
+        const row = rowOf(fixture, TAL.studentName)!;
+
+        //then
+        expect(textOf(row.querySelector('.closed-week__counts > span'))).toBe('1 possible lesson · 1 requested');
+        expect(row.querySelector('[title]')?.getAttribute('title')).toBe(
+            'Asked for 1 lesson and gave only 1 possible lesson',
+        );
+        expect(textOf(host(fixture).querySelector('h2 + p'))).toBe(
+            `1 didn't submit, 1 submitted, with no flexibility · as of ${DATA_AS_OF}`,
+        );
     });
 
     it('marks an inactive submitted student', async () => {
