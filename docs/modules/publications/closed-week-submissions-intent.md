@@ -57,7 +57,7 @@ So:
 
 ### 4.2 What each row shows, and in what order
 
-The section is titled **התלמידים השבוע ({total})**, with a summary line under it: `{n} לא הגישו, {m} הגישו, מהם {k} בלי גמישות · נכון ל-{time}`. It then holds two groups:
+The section is titled **התלמידים השבוע ({total})**, with a summary line under it: `{n} לא הגישו, {m} הגישו, מהם {k} בלי גמישות · נכון ל-{time}`. With exactly one Student in a group the verb is singular (`1 לא הגיש`, `1 הגיש`, and `1 הגיש, בלי גמישות` when that one Student is marked), and a row's counts read `שיעור אפשרי אחד · מבוקש אחד` for one of one. It then holds two groups:
 
 1. **לא הגישו ({n})**, always open. Each row: initials, full name, phone with the WhatsApp icon, and "לא נשלחו שיעורים אפשריים".
 2. **הגישו ({m})**, a fold heading (a button with `aria-expanded` and a chevron), **folded by default**. Each row: initials, full name, an **לא פעיל** tag for an Inactive Student, phone with the WhatsApp icon, and `{Slot Requests} שיעורים אפשריים · {target} מבוקשים`.
@@ -107,7 +107,7 @@ Same rule as the reminders list (whatsapp reminders intent §4.6):
 
 - The Students are the "not submitted" group of §4.1 for that Teacher: active, current Teacher is this Teacher, no Submission in the Publication.
 - Order: by Student name, ordinal like the car sheets.
-- Hebrew and right-to-left, wording fixed in `HebrewExcelLabels` (Excel roadmap decisions 1 and 6).
+- Hebrew and right-to-left, wording fixed as constants in `NotSubmittedSheet`, as `RequestDetailSheet` does (Excel roadmap decisions 1 and 6).
 - When every Student submitted, the sheet still exists, with one row saying so (`כל התלמידים הגישו`), so a teacher who looks for the sheet knows it isn't missing, and the file's shape is the same every week (decision 3, §7).
 - No national ID on the sheet (decision 2, §7), as on the detail sheet.
 - The phone comes back on this sheet even though the customer took it off the detail sheet (Excel roadmap decision 7): there it was noise on every row of a Student the teacher was booking; here it is the one thing the teacher needs to chase the Student.
