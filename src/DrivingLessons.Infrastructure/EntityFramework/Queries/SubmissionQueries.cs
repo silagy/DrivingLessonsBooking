@@ -109,7 +109,7 @@ public class SubmissionQueries : ISubmissionQueries
                         on weekSchedule.TeacherId equals teacher.Id
                     join student in dbContext.Students
                         on submission.StudentId equals student.Id
-                    orderby teacher.Name, student.Name, student.Id
+                    orderby teacher.Name, teacher.Id, student.Name, student.Id
                     select new
                     {
                         StudentId = student.Id,

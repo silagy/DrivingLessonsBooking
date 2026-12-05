@@ -64,6 +64,28 @@ describe('closedWeekStudentsOf', () => {
         expect(students.notSubmitted).toEqual([]);
     });
 
+    it('keeps each teacher in one group when two teachers share a name and their rows interleave', () => {
+        //given
+        const sameName = (studentItem: StudentSubmission): StudentSubmission => ({
+            ...studentItem,
+            teacherName: 'Teacher Cohen',
+        });
+        const items = [
+            sameName(item('Avi', 't1', 3, 3)),
+            sameName(item('Bat', 't2', 4, 3)),
+            sameName(item('Gal', 't1', 5, 3)),
+        ];
+
+        //when
+        const students = closedWeekStudentsOf(items);
+
+        //then
+        expect(namesByTeacher(students.submitted)).toEqual([
+            ['t1', ['Avi', 'Gal']],
+            ['t2', ['Bat']],
+        ]);
+    });
+
     it('counts each group and the students without flexibility', () => {
         //given
         const items = ITEMS;

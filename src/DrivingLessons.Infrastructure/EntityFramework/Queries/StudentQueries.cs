@@ -135,7 +135,7 @@ public class StudentQueries : IStudentQueries
                           && !dbContext.Submissions.Any(submission =>
                                  submission.PublicationId == resolvedPublicationId
                                  && submission.StudentId == student.Id)
-                    orderby teacher.Name, student.Name, student.Id
+                    orderby teacher.Name, teacher.Id, student.Name, student.Id
                     select new
                     {
                         StudentId = student.Id,

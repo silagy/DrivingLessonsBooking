@@ -52,20 +52,20 @@ export function closedWeekStudentsOf(items: readonly StudentSubmission[]): Close
 }
 
 function groupedByTeacher(items: readonly StudentSubmission[]): TeacherStudentGroup[] {
-    const groups: TeacherStudentGroup[] = [];
+    const groups = new Map<string, TeacherStudentGroup>();
 
     for (const item of items) {
-        const lastGroup = groups.at(-1);
+        const group = groups.get(item.teacherId);
 
-        if (lastGroup?.teacherId === item.teacherId) {
-            lastGroup.rows.push(rowOf(item));
+        if (group) {
+            group.rows.push(rowOf(item));
             continue;
         }
 
-        groups.push({ teacherId: item.teacherId, teacherName: item.teacherName, rows: [rowOf(item)] });
+        groups.set(item.teacherId, { teacherId: item.teacherId, teacherName: item.teacherName, rows: [rowOf(item)] });
     }
 
-    return groups;
+    return [...groups.values()];
 }
 
 function rowOf(item: StudentSubmission): StudentSubmissionRow {
