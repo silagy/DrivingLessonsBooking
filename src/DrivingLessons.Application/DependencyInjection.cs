@@ -45,6 +45,7 @@ using DrivingLessons.Application.Queries.FindPublicationHistory;
 using DrivingLessons.Application.Queries.FindSlotRequests;
 using DrivingLessons.Application.Queries.FindStudents;
 using DrivingLessons.Application.Queries.FindStudentsWithoutSubmission;
+using DrivingLessons.Application.Queries.FindStudentSubmissions;
 using DrivingLessons.Application.Queries.FindTeachers;
 using DrivingLessons.Application.Queries.FindUsers;
 using DrivingLessons.Application.Queries.GetCar;
@@ -114,6 +115,8 @@ public static class DependencyInjection
         services.AddScoped<FindStudentsInteractor>();
         services.AddScoped<FindStudentsWithoutSubmissionInteractor>();
         services.AddScoped<FindSchoolStudentsWithoutSubmissionInteractor>();
+        services.AddScoped<FindStudentSubmissionsInteractor>();
+        services.AddScoped<FindSchoolStudentSubmissionsInteractor>();
         services.AddScoped<CreateStudentInteractor>();
         services.AddScoped<ChangeStudentDetailsInteractor>();
         services.AddScoped<DeactivateStudentInteractor>();

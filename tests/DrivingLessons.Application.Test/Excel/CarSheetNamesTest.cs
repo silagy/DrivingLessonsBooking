@@ -120,6 +120,7 @@ public class CarSheetNamesTest
     [TestMethod]
     [DataRow("סיכום")]
     [DataRow("history")]
+    [DataRow("לא הגישו")]
     public void Never_Takes_A_Reserved_Name(string carName)
     {
         //given

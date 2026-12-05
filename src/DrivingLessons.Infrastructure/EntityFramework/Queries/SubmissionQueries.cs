@@ -1,5 +1,6 @@
 using DrivingLessons.Application.Queries;
 using DrivingLessons.Application.Queries.FindSlotRequests;
+using DrivingLessons.Application.Queries.FindStudentSubmissions;
 using DrivingLessons.Domain.Entities;
 using DrivingLessons.Domain.Values;
 using Microsoft.EntityFrameworkCore;
@@ -89,6 +90,53 @@ public class SubmissionQueries : ISubmissionQueries
                        StudentName = x.StudentName.Value,
                        Rank = x.Rank.Value,
                        PickCount = x.PickCount
+                   })
+                   .ToList();
+    }
+
+    public async Task<IReadOnlyList<ItemForFindStudentSubmissionsResponse>> FindSubmittedStudentsAsync(
+        Guid publicationId,
+        Guid? teacherId)
+    {
+        var submissions = teacherId is null
+                              ? PublicationSubmissions(publicationId)
+                              : TeacherSubmissions(publicationId, teacherId.Value);
+
+        var query = from submission in submissions
+                    join weekSchedule in dbContext.WeekSchedules
+                        on submission.WeekScheduleId equals weekSchedule.Id
+                    join teacher in dbContext.Teachers.IgnoreQueryFilters([QueryFilters.TeacherNotDeleted])
+                        on weekSchedule.TeacherId equals teacher.Id
+                    join student in dbContext.Students
+                        on submission.StudentId equals student.Id
+                    orderby teacher.Name, teacher.Id, student.Name, student.Id
+                    select new
+                    {
+                        StudentId = student.Id,
+                        StudentName = student.Name,
+                        student.Phone,
+                        student.IsActive,
+                        TeacherId = teacher.Id,
+                        TeacherName = teacher.Name,
+                        SlotRequestCount = submission.SlotRequests.Count(),
+                        submission.TargetCount
+                    };
+
+        var rows = await query.ToListAsync();
+
+        return rows
+                   .Select(x => new ItemForFindStudentSubmissionsResponse
+                   {
+                       StudentId = x.StudentId.Value,
+                       StudentName = x.StudentName.Value,
+                       TeacherId = x.TeacherId.Value,
+                       TeacherName = x.TeacherName.Value,
+                       Phone = x.Phone.Value,
+                       WhatsAppNumber = x.Phone.ToWhatsAppNumber()?.Value,
+                       IsActive = x.IsActive,
+                       SlotRequestCount = x.SlotRequestCount,
+                       TargetCount = x.TargetCount.Value,
+                       IsWithoutFlexibility = x.TargetCount.LeavesNoFlexibilityWith(x.SlotRequestCount)
                    })
                    .ToList();
     }

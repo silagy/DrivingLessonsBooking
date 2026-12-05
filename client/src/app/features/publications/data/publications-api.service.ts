@@ -6,6 +6,7 @@ import { GetPublicationDashboardResponse } from './get-publication-dashboard.res
 import { GetPublicationResponse } from './get-publication.response';
 import { ItemForFindPublicationHistoryResponse } from './item-for-find-publication-history.response';
 import { ItemForFindSlotRequestsResponse } from './item-for-find-slot-requests.response';
+import { ItemForFindStudentSubmissionsResponse } from './item-for-find-student-submissions.response';
 import { ItemForFindStudentsWithoutSubmissionResponse } from './item-for-find-students-without-submission.response';
 import { PublishPublicationRequest } from './publish-publication.request';
 import { ReopenPublicationRequest } from './reopen-publication.request';
@@ -62,6 +63,20 @@ export class PublicationsApiService {
     findSchoolStudentsWithoutSubmission(id: string): Observable<ItemForFindStudentsWithoutSubmissionResponse[]> {
         return this.http.get<ItemForFindStudentsWithoutSubmissionResponse[]>(
             `${this.baseUrl}/${id}/school-students-without-submission`,
+        );
+    }
+
+    findStudentSubmissions(id: string, teacherId: string): Observable<ItemForFindStudentSubmissionsResponse[]> {
+        const params = new HttpParams().set('teacherId', teacherId);
+
+        return this.http.get<ItemForFindStudentSubmissionsResponse[]>(`${this.baseUrl}/${id}/student-submissions`, {
+            params,
+        });
+    }
+
+    findSchoolStudentSubmissions(id: string): Observable<ItemForFindStudentSubmissionsResponse[]> {
+        return this.http.get<ItemForFindStudentSubmissionsResponse[]>(
+            `${this.baseUrl}/${id}/school-student-submissions`,
         );
     }
 

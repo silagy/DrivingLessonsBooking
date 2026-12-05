@@ -1,5 +1,6 @@
 using DrivingLessons.Application.Queries.DownloadPublicationSchoolExcel;
 using DrivingLessons.Application.Queries.FindStudentsWithoutSubmission;
+using DrivingLessons.Application.Queries.FindStudentSubmissions;
 using DrivingLessons.Presentation.Web.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -35,6 +36,19 @@ public class PublicationSchoolQueryController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IReadOnlyList<ItemForFindStudentsWithoutSubmissionResponse>> FindSchoolStudentsWithoutSubmission(
         [FromServices] FindSchoolStudentsWithoutSubmissionInteractor interactor,
+        [FromRoute] Guid id)
+    {
+        return await interactor.ExecuteAsync(id);
+    }
+
+    [HttpGet("{id:guid}/school-student-submissions")]
+    [EndpointSummary("Lists every teacher's students for a publication with their slot request and target counts")]
+    [ProducesResponseType(typeof(IReadOnlyList<ItemForFindStudentSubmissionsResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IReadOnlyList<ItemForFindStudentSubmissionsResponse>> FindSchoolStudentSubmissions(
+        [FromServices] FindSchoolStudentSubmissionsInteractor interactor,
         [FromRoute] Guid id)
     {
         return await interactor.ExecuteAsync(id);

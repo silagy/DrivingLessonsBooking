@@ -5,6 +5,7 @@ namespace DrivingLessons.Domain.Values;
 public record TargetSessionCount
 {
     private const int Minimum = 1;
+    private const int LargestWithoutFlexibility = 2;
 
     public int Value { get; }
 
@@ -26,5 +27,10 @@ public record TargetSessionCount
     public bool IsCoveredBy(int pickCount)
     {
         return pickCount >= Value;
+    }
+
+    public bool LeavesNoFlexibilityWith(int pickCount)
+    {
+        return Value <= LargestWithoutFlexibility && pickCount == Value;
     }
 }

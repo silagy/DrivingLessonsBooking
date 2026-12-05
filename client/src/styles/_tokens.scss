@@ -40,10 +40,14 @@
   --app-tag-ocean-border: var(--p-ocean-100);
   --app-tag-green-bg: var(--p-green-100);
   --app-tag-green-fg: var(--p-green-700);
+  --app-tag-plum-bg: #FCE7F6;
+  --app-tag-plum-fg: #8A005F;
+  --app-tag-plum-border: #F3B8E1;
 
   --app-row-new-bg: var(--p-sky-50);
   --app-row-new-border: var(--p-sky-100);
   --app-row-muted-bg: var(--app-bg-page);
+  --app-row-flagged-bg: #FFF5FB;
   --app-selected-bg: var(--p-sky-50);
   --app-selected-border: var(--p-sky-500);
 
@@ -101,10 +105,14 @@
   --app-tag-ocean-border: #12474B;
   --app-tag-green-bg: #12301D;
   --app-tag-green-fg: #86DCA0;
+  --app-tag-plum-bg: #3A0F2E;
+  --app-tag-plum-fg: #FF8AD8;
+  --app-tag-plum-border: #5A1A47;
 
   --app-row-new-bg: #14213A;
   --app-row-new-border: #24395F;
   --app-row-muted-bg: #16181C;
+  --app-row-flagged-bg: #24101F;
   --app-selected-bg: #14213A;
   --app-selected-border: #5C95FF;
 

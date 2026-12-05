@@ -129,6 +129,16 @@
                     </app-week-grid>
                     <app-week-grid-legend class="dashboard__legend" firstLabelKey="publications.dashboard.legendRequests" />
                 </section>
+                <app-closed-week-students
+                    class="dashboard__closed-week"
+                    [students]="store.closedWeekStudents()"
+                    [isLoading]="store.closedWeekIsLoading()"
+                    [errorKey]="store.closedWeekError()"
+                    [showTeacherFilter]="store.canChooseTeacher()"
+                    [teachers]="store.teachers()"
+                    [selectedTeacherId]="store.closedWeekTeacherId()"
+                    [dataAsOf]="store.dataAsOf()"
+                    (teacherFiltered)="store.selectClosedWeekTeacher($event)" />
             }
         }
     }

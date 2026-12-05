@@ -21,6 +21,7 @@ public class ControllerAuthorizationTest
         "PublicationQueryController.GetDashboard",
         "PublicationQueryController.FindSlotRequests",
         "PublicationQueryController.FindStudentsWithoutSubmission",
+        "PublicationQueryController.FindStudentSubmissions",
         "PublicationQueryController.FindHistory",
         "PublicationQueryController.DownloadExcel",
         "MeCommandController.ChangePasswordAsync",
@@ -77,6 +78,7 @@ public class ControllerAuthorizationTest
     [DataRow("PublicationCommandController.Reopen")]
     [DataRow("PublicationSchoolQueryController.DownloadSchoolExcel")]
     [DataRow("PublicationSchoolQueryController.FindSchoolStudentsWithoutSubmission")]
+    [DataRow("PublicationSchoolQueryController.FindSchoolStudentSubmissions")]
     public void Week_Schedule_Creation_And_The_Publication_Lifecycle_Stay_Administrator_Only(string endpoint)
     {
         //when

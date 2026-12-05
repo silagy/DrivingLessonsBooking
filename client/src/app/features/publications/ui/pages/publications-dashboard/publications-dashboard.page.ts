@@ -17,6 +17,7 @@ import { PublicationStatChipComponent } from '../../components/publication-stat-
 import { ShareLinkBoxComponent } from '../../components/share-link-box/share-link-box.component';
 import { PublicationWeekHeadingComponent } from '../../components/publication-week-heading/publication-week-heading.component';
 import { StudentsWithoutSubmissionComponent } from '../../components/students-without-submission/students-without-submission.component';
+import { ClosedWeekStudentsComponent } from '../../components/closed-week-students/closed-week-students.component';
 import { PublishWeekDialog, PublishWeekResult } from '../../dialogs/publish-week/publish-week.dialog';
 import { ExtendWindowDialog, WindowEndResult } from '../../dialogs/extend-window/extend-window.dialog';
 import { ReopenWindowDialog } from '../../dialogs/reopen-window/reopen-window.dialog';
@@ -43,6 +44,7 @@ const SLOT_REQUESTS_MASK_CLASS = 'slot-requests-mask';
         ShareLinkBoxComponent,
         PublicationWeekHeadingComponent,
         StudentsWithoutSubmissionComponent,
+        ClosedWeekStudentsComponent,
     ],
     providers: [DialogService],
     templateUrl: './publications-dashboard.page.html',

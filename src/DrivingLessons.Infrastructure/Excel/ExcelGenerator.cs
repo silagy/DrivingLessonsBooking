@@ -14,15 +14,18 @@ public class ExcelGenerator : IExcelGenerator
     private readonly IPublicationRepository publicationRepository;
     private readonly IWeekScheduleQueries weekScheduleQueries;
     private readonly ISubmissionQueries submissionQueries;
+    private readonly IStudentQueries studentQueries;
 
     public ExcelGenerator(
         IPublicationRepository publicationRepository,
         IWeekScheduleQueries weekScheduleQueries,
-        ISubmissionQueries submissionQueries)
+        ISubmissionQueries submissionQueries,
+        IStudentQueries studentQueries)
     {
         this.publicationRepository = publicationRepository;
         this.weekScheduleQueries = weekScheduleQueries;
         this.submissionQueries = submissionQueries;
+        this.studentQueries = studentQueries;
     }
 
     public async Task<ExcelFile> GenerateAsync(PublicationId publicationId, TeacherId teacherId)
@@ -36,11 +39,14 @@ public class ExcelGenerator : IExcelGenerator
         var schedule = await weekScheduleQueries.GetByTeacherAndWeekAsync(teacherGuid, weekStart);
         var counts = await submissionQueries.GetSlotRequestCountsAsync(publicationId.Value, teacherGuid);
         var requests = await submissionQueries.GetSlotRequestDetailsAsync(publicationId.Value, teacherGuid);
+        var notSubmitted = await studentQueries.FindWithoutSubmissionAsync(publicationId.Value, teacherGuid)
+                           ?? [];
 
         using var workbook = new XLWorkbook();
 
         SummarySheet.AddTo(workbook, weekStart, schedule?.Slots ?? [], counts);
         AddCarSheets(workbook, requests, RequestDetailSheet.AddTo);
+        NotSubmittedSheet.AddTo(workbook, notSubmitted);
 
         var fileName = $"week-{weekStart:yyyy-MM-dd}-{teacherGuid}.xlsx";
 
@@ -58,6 +64,8 @@ public class ExcelGenerator : IExcelGenerator
         var schedules = await weekScheduleQueries.FindByWeekAsync(weekStart);
         var counts = await submissionQueries.GetSlotRequestCountsAsync(publicationGuid);
         var requests = await submissionQueries.GetSlotRequestDetailsAsync(publicationGuid);
+        var notSubmitted = await studentQueries.FindWithoutSubmissionAsync(publicationGuid, null)
+                           ?? [];
 
         var grids = schedules
                         .OrderBy(x => x.TeacherName, StringComparer.Ordinal)
@@ -68,6 +76,7 @@ public class ExcelGenerator : IExcelGenerator
 
         SummarySheet.AddForTeachersTo(workbook, weekStart, grids, counts);
         AddCarSheets(workbook, requests, RequestDetailSheet.AddWithTeacherTo);
+        NotSubmittedSheet.AddWithTeacherTo(workbook, notSubmitted);
 
         var fileName = $"week-{weekStart:yyyy-MM-dd}-school.xlsx";
 
