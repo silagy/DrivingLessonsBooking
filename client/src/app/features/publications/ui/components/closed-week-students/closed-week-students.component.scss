@@ -1,0 +1,276 @@
+.closed-week {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: var(--app-bg-card);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-card);
+    padding: 22px 24px;
+    font-variant-numeric: tabular-nums;
+}
+
+.closed-week__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.closed-week__heading {
+    flex: 1 1 360px;
+    min-inline-size: 0;
+}
+
+.closed-week__list {
+    margin: 0;
+    padding: 0;
+}
+
+.closed-week__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.closed-week__summary {
+    margin: 4px 0 0;
+}
+
+.closed-week__muted {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--app-text-secondary);
+}
+
+.closed-week__filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+:host ::ng-deep .closed-week__teacher-select {
+    min-inline-size: 180px;
+}
+
+.closed-week__group--submitted {
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--app-border);
+}
+
+.closed-week__group-title,
+.closed-week__fold {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--app-ink);
+}
+
+.closed-week__dot {
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--app-brand);
+}
+
+.closed-week__dot--not-submitted {
+    background: var(--app-danger);
+}
+
+.closed-week__fold {
+    block-size: 40px;
+    padding-inline: 4px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+}
+
+.closed-week__chevron--open {
+    transform: rotate(180deg);
+}
+
+.closed-week__teacher {
+    display: flex;
+    justify-content: space-between;
+    margin-block: 8px 0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--app-bg-muted);
+    font-size: 0.8125rem;
+}
+
+.closed-week__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-block-start: 1px solid var(--app-border);
+    list-style: none;
+}
+
+.closed-week__row--flagged {
+    background: var(--app-row-flagged-bg);
+}
+
+.closed-week__avatar,
+.closed-week__whatsapp {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: 50%;
+    background: var(--app-bg-muted);
+    color: var(--app-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.closed-week__avatar--submitted {
+    background: var(--app-tag-sky-bg);
+    color: var(--app-tag-sky-fg);
+}
+
+.closed-week__who {
+    display: flex;
+    flex: 1 1 220px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.closed-week__name,
+.closed-week__phone {
+    overflow-wrap: anywhere;
+}
+
+.closed-week__name {
+    font-weight: 600;
+}
+
+.closed-week__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    background: var(--app-bg-muted);
+    color: var(--app-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.closed-week__flag {
+    border-color: var(--app-tag-plum-border);
+    background: var(--app-tag-plum-bg);
+    color: var(--app-tag-plum-fg);
+    font-weight: 700;
+}
+
+.closed-week__contact {
+    display: flex;
+    flex: 0 0 170px;
+    align-items: center;
+    gap: 4px;
+}
+
+.closed-week__whatsapp {
+    inline-size: 28px;
+    block-size: 28px;
+    background: none;
+    color: var(--app-tag-green-fg);
+    font-size: 1rem;
+    text-decoration: none;
+}
+
+.closed-week__counts {
+    display: flex;
+    flex: 0 0 240px;
+    flex-flow: column wrap;
+    align-items: flex-end;
+    gap: 2px 6px;
+}
+
+.closed-week__number {
+    font-size: 1rem;
+    color: var(--app-ink);
+}
+
+.closed-week__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-block-size: 110px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--app-bg-muted);
+    color: var(--app-text-secondary);
+    text-align: center;
+}
+
+.closed-week__error {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--app-error-border);
+    border-radius: 10px;
+    background: var(--app-error-bg);
+    color: var(--app-error-strong);
+}
+
+@media screen and (max-width: 639px) {
+    .closed-week {
+        gap: 12px;
+        padding: 16px 14px;
+    }
+
+    .closed-week__filter {
+        flex: 1 1 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    :host ::ng-deep .closed-week__teacher-select {
+        inline-size: 100%;
+        block-size: 2.75rem;
+    }
+
+    .closed-week__fold {
+        inline-size: 100%;
+        block-size: 44px;
+    }
+
+    .closed-week__row {
+        display: grid;
+        gap: 2px;
+        padding: 10px 8px;
+    }
+
+    .closed-week__avatar {
+        display: none;
+    }
+
+    .closed-week__counts {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .closed-week__whatsapp {
+        inline-size: 36px;
+        block-size: 36px;
+        margin-block: -8px;
+    }
+}

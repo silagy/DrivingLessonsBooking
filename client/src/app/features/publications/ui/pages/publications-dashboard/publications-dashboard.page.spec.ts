@@ -65,6 +65,11 @@ function fakeStore(overrides: Record<string, unknown>) {
         remindersError: signal(null),
         reminderTeacherId: signal(null),
         selectReminderTeacher: vi.fn(),
+        closedWeekStudents: signal(null),
+        closedWeekIsLoading: signal(false),
+        closedWeekError: signal(null),
+        closedWeekTeacherId: signal(null),
+        selectClosedWeekTeacher: vi.fn(),
         ...overrides,
     };
 }
@@ -424,6 +429,47 @@ describe('PublicationsDashboardPage', () => {
         //then
         expect(open.querySelector('app-students-without-submission')).not.toBeNull();
         expect(otherStates).toEqual([null, null, null]);
+    });
+
+    it('shows who submitted and how much only once the week is closed', async () => {
+        //given
+        const closed = await render(fakeStore({ state: signal(PublicationState.closed) }));
+        const otherStates: (Element | null)[] = [];
+
+        //when
+        for (const state of [PublicationState.draft, PublicationState.published, PublicationState.open]) {
+            TestBed.resetTestingModule();
+            const page = await render(fakeStore({ state: signal(state) }));
+            otherStates.push(page.querySelector('app-closed-week-students'));
+        }
+
+        //then
+        expect(closed.querySelector('app-closed-week-students')).not.toBeNull();
+        expect(otherStates).toEqual([null, null, null]);
+    });
+
+    it('passes the closed week teacher filter through to the store', async () => {
+        //given
+        const store = fakeStore({
+            state: signal(PublicationState.closed),
+            closedWeekStudents: signal({
+                notSubmitted: [],
+                submitted: [],
+                notSubmittedCount: 0,
+                submittedCount: 0,
+                withoutFlexibilityCount: 0,
+            }),
+        });
+        const fixture = await renderFixture(store);
+        const filter = fixture.debugElement
+            .queryAll(By.directive(NgModel))
+            .find((element) => (element.nativeElement as HTMLElement).matches('.closed-week__teacher-select'));
+
+        //when
+        filter!.injector.get(NgModel).viewToModelUpdate('teacher-cohen');
+
+        //then
+        expect(store.selectClosedWeekTeacher).toHaveBeenCalledWith('teacher-cohen');
     });
 
     it('passes the teacher filter through to the store', async () => {

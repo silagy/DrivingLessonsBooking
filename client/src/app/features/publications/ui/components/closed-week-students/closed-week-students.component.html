@@ -1,0 +1,175 @@
+<section class="closed-week" aria-labelledby="closed-week-title">
+    @if (isLoading()) {
+        <h2 class="closed-week__title" id="closed-week-title">{{ 'publications.closedWeek.heading' | transloco }}</h2>
+        <div class="closed-week__box"><p-progressSpinner /></div>
+    } @else if (errorKey(); as errorKey) {
+        <h2 class="closed-week__title" id="closed-week-title">{{ 'publications.closedWeek.heading' | transloco }}</h2>
+        <div class="closed-week__error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ errorKey | transloco }}</span>
+        </div>
+    } @else if (students(); as students) {
+        <div class="closed-week__header">
+            <div class="closed-week__heading">
+                <h2 class="closed-week__title" id="closed-week-title">
+                    {{ 'publications.closedWeek.title' | transloco: { count: total() } }}
+                </h2>
+                <p class="closed-week__summary closed-week__muted">
+                    @if (total()) {
+                        {{ summaryKey() | transloco: {
+                            notSubmitted: students.notSubmittedCount,
+                            submitted: students.submittedCount,
+                            withoutFlexibility: students.withoutFlexibilityCount,
+                            time: dataAsOf()
+                        } }}
+                    } @else {
+                        {{ 'publications.dataAsOf' | transloco: { time: dataAsOf() } }}
+                    }
+                </p>
+            </div>
+            @if (showTeacherFilter()) {
+                <div class="closed-week__filter">
+                    <label class="closed-week__muted" id="closed-week-teacher-label">
+                        {{ 'publications.closedWeek.teacherFilter' | transloco }}
+                    </label>
+                    <p-select
+                        styleClass="closed-week__teacher-select"
+                        ariaLabelledBy="closed-week-teacher-label"
+                        [options]="filterOptions()"
+                        optionLabel="name"
+                        optionValue="id"
+                        [ngModel]="filterValue()"
+                        (ngModelChange)="onTeacherFiltered($event)">
+                        <ng-template pTemplate="selectedItem" let-teacher>
+                            {{ teacher.id === allTeachers ? ('publications.closedWeek.allTeachers' | transloco) : teacher.name }}
+                        </ng-template>
+                        <ng-template pTemplate="item" let-teacher>
+                            {{ teacher.id === allTeachers ? ('publications.closedWeek.allTeachers' | transloco) : teacher.name }}
+                        </ng-template>
+                    </p-select>
+                </div>
+            }
+        </div>
+
+        @if (!total()) {
+            <div class="closed-week__box">{{ 'publications.closedWeek.empty' | transloco }}</div>
+        } @else {
+            @if (students.notSubmittedCount) {
+                <div class="closed-week__group">
+                    <h3 class="closed-week__group-title">
+                        <span class="closed-week__dot closed-week__dot--not-submitted" aria-hidden="true"></span>
+                        {{ 'publications.closedWeek.notSubmittedTitle' | transloco: { count: students.notSubmittedCount } }}
+                    </h3>
+                    @for (group of students.notSubmitted; track group.teacherId) {
+                        @if (showTeacherHeadings()) {
+                            <h4 class="closed-week__teacher">
+                                <span>{{ group.teacherName }}</span>
+                                <span class="closed-week__muted">{{ group.rows.length }}</span>
+                            </h4>
+                        }
+                        <ul class="closed-week__list">
+                            @for (row of group.rows; track row.studentId) {
+                                <li class="closed-week__row">
+                                    <span class="closed-week__avatar" aria-hidden="true">{{ row.studentName | initials }}</span>
+                                    <div class="closed-week__who">
+                                        <span class="closed-week__name">{{ row.studentName }}</span>
+                                    </div>
+                                    <span class="closed-week__contact">
+                                        <bdi class="closed-week__phone" dir="ltr">{{ row.phone }}</bdi>
+                                        @if (row.whatsAppUrl) {
+                                            <a
+                                                class="closed-week__whatsapp"
+                                                target="_blank"
+                                                rel="noopener"
+                                                [href]="row.whatsAppUrl"
+                                                [attr.aria-label]="'publications.closedWeek.whatsAppAria' | transloco: { name: row.studentName }">
+                                                <i class="pi pi-whatsapp" aria-hidden="true"></i>
+                                            </a>
+                                        }
+                                    </span>
+                                    <div class="closed-week__counts">
+                                        <span class="closed-week__muted">{{ 'publications.closedWeek.noSlotRequests' | transloco }}</span>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            } @else {
+                <div class="closed-week__box">
+                    <strong>{{ 'publications.closedWeek.everyoneSubmitted' | transloco }}</strong>
+                </div>
+            }
+
+            <div class="closed-week__group closed-week__group--submitted">
+                <h3 class="closed-week__group-title">
+                    <button
+                        type="button"
+                        class="closed-week__fold"
+                        aria-controls="closed-week-submitted"
+                        [attr.aria-expanded]="expanded()"
+                        (click)="toggleSubmitted()">
+                        <span class="closed-week__dot closed-week__dot--submitted" aria-hidden="true"></span>
+                        {{ 'publications.closedWeek.submittedTitle' | transloco: { count: students.submittedCount } }}
+                        <i
+                            class="pi pi-chevron-down closed-week__chevron"
+                            [class.closed-week__chevron--open]="expanded()"
+                            aria-hidden="true"></i>
+                    </button>
+                </h3>
+                <div id="closed-week-submitted">
+                    @if (expanded()) {
+                        @for (group of students.submitted; track group.teacherId) {
+                            @if (showTeacherHeadings()) {
+                                <h4 class="closed-week__teacher">
+                                    <span>{{ group.teacherName }}</span>
+                                    <span class="closed-week__muted">{{ group.rows.length }}</span>
+                                </h4>
+                            }
+                            <ul class="closed-week__list">
+                                @for (row of group.rows; track row.studentId) {
+                                    <li class="closed-week__row" [class.closed-week__row--flagged]="row.withoutFlexibility">
+                                        <span class="closed-week__avatar closed-week__avatar--submitted" aria-hidden="true">{{ row.studentName | initials }}</span>
+                                        <div class="closed-week__who">
+                                            <span class="closed-week__name">{{ row.studentName }}</span>
+                                            @if (!row.isActive) {
+                                                <span class="closed-week__tag">{{ 'publications.closedWeek.inactive' | transloco }}</span>
+                                            }
+                                        </div>
+                                        <span class="closed-week__contact">
+                                            <bdi class="closed-week__phone" dir="ltr">{{ row.phone }}</bdi>
+                                            @if (row.whatsAppUrl) {
+                                                <a
+                                                    class="closed-week__whatsapp"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    [href]="row.whatsAppUrl"
+                                                    [attr.aria-label]="'publications.closedWeek.whatsAppAria' | transloco: { name: row.studentName }">
+                                                    <i class="pi pi-whatsapp" aria-hidden="true"></i>
+                                                </a>
+                                            }
+                                        </span>
+                                        <div class="closed-week__counts">
+                                            <span class="closed-week__muted">
+                                                <b class="closed-week__number">{{ row.slotRequestCount }}</b> {{ 'publications.closedWeek.slotRequests' | transloco }} ·
+                                                <b class="closed-week__number">{{ row.targetCount }}</b> {{ 'publications.closedWeek.requested' | transloco }}
+                                            </span>
+                                            @if (row.withoutFlexibility) {
+                                                <span
+                                                    class="closed-week__tag closed-week__flag"
+                                                    [title]="'publications.closedWeek.withoutFlexibilityTitle' | transloco: { target: row.targetCount, slotRequests: row.slotRequestCount }">
+                                                    <i class="pi pi-lock" aria-hidden="true"></i>
+                                                    {{ 'publications.closedWeek.withoutFlexibility' | transloco }}
+                                                </span>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>
