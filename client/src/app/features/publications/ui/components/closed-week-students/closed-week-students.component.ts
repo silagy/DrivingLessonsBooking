@@ -9,6 +9,22 @@ import { TeacherOption } from '../../../domain/teacher-option.model';
 
 const ALL_TEACHERS = 'all-teachers';
 
+const SINGLE_COUNT = 1;
+
+const SUMMARY_KEYS = {
+    many: 'publications.closedWeek.summary',
+    notSubmittedOne: 'publications.closedWeek.summaryNotSubmittedOne',
+    submittedOne: 'publications.closedWeek.summarySubmittedOne',
+    bothOne: 'publications.closedWeek.summaryBothOne',
+};
+
+const SUMMARY_WITHOUT_FLEXIBILITY_KEYS: typeof SUMMARY_KEYS = {
+    many: 'publications.closedWeek.summaryWithoutFlexibility',
+    notSubmittedOne: 'publications.closedWeek.summaryWithoutFlexibilityNotSubmittedOne',
+    submittedOne: 'publications.closedWeek.summaryWithoutFlexibilitySubmittedOne',
+    bothOne: 'publications.closedWeek.summaryWithoutFlexibilityBothOne',
+};
+
 interface TeacherFilterOption {
     id: string;
     name: string;
@@ -34,6 +50,8 @@ export class ClosedWeekStudentsComponent {
 
     protected readonly allTeachers = ALL_TEACHERS;
 
+    protected readonly single = SINGLE_COUNT;
+
     protected readonly expanded = signal(false);
 
     protected readonly notSubmittedCount = computed(() => this.students()?.notSubmittedCount ?? 0);
@@ -42,11 +60,21 @@ export class ClosedWeekStudentsComponent {
 
     protected readonly total = computed(() => this.notSubmittedCount() + this.submittedCount());
 
-    protected readonly summaryKey = computed(() =>
-        this.students()?.withoutFlexibilityCount
-            ? 'publications.closedWeek.summaryWithoutFlexibility'
-            : 'publications.closedWeek.summary',
-    );
+    protected readonly summaryKey = computed(() => {
+        const keys = this.students()?.withoutFlexibilityCount ? SUMMARY_WITHOUT_FLEXIBILITY_KEYS : SUMMARY_KEYS;
+        const notSubmittedIsOne = this.notSubmittedCount() === SINGLE_COUNT;
+        const submittedIsOne = this.submittedCount() === SINGLE_COUNT;
+
+        if (notSubmittedIsOne && submittedIsOne) {
+            return keys.bothOne;
+        }
+
+        if (notSubmittedIsOne) {
+            return keys.notSubmittedOne;
+        }
+
+        return submittedIsOne ? keys.submittedOne : keys.many;
+    });
 
     protected readonly showTeacherHeadings = computed(
         () => this.showTeacherFilter() && this.selectedTeacherId() === null,

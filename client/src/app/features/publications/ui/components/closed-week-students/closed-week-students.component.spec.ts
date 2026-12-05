@@ -64,6 +64,25 @@ const SHIRA: StudentSubmissionRow = {
     withoutFlexibility: false,
 };
 
+const TAL: StudentSubmissionRow = {
+    studentId: 'student-tal',
+    studentName: 'Tal Sample',
+    phone: '052-3318804',
+    whatsAppUrl: 'https://wa.me/972523318804',
+    isActive: true,
+    slotRequestCount: 1,
+    targetCount: 1,
+    withoutFlexibility: true,
+};
+
+const ONE_OF_EACH: ClosedWeekStudents = {
+    notSubmitted: [{ teacherId: 't1', teacherName: 'Teacher Levi', rows: [NOA] }],
+    submitted: [{ teacherId: 't1', teacherName: 'Teacher Levi', rows: [TAL] }],
+    notSubmittedCount: 1,
+    submittedCount: 1,
+    withoutFlexibilityCount: 1,
+};
+
 const STUDENTS: ClosedWeekStudents = {
     notSubmitted: [{ teacherId: 't1', teacherName: 'Teacher Levi', rows: [NOA, OMER] }],
     submitted: [
@@ -212,6 +231,19 @@ describe('ClosedWeekStudentsComponent', () => {
         expect(roomy.classList).not.toContain('closed-week__row--flagged');
     });
 
+    it('words a one-of-one student in the singular, as whole phrases', async () => {
+        //given
+        const fixture = await render({ students: ONE_OF_EACH });
+
+        //when
+        await unfold(fixture);
+        const row = rowOf(fixture, TAL.studentName)!;
+
+        //then
+        expect(textOf(row.querySelector('.closed-week__counts > span'))).toBe('שיעור אפשרי אחד · מבוקש אחד');
+        expect(row.querySelector('[title]')?.getAttribute('title')).toBe('ביקשו שיעור אחד ונתנו רק שיעור אפשרי אחד');
+    });
+
     it('marks an inactive submitted student', async () => {
         //given
         const fixture = await render({});
@@ -289,6 +321,30 @@ describe('ClosedWeekStudentsComponent', () => {
 
         //then
         expect(textOf(summary)).toBe(`2 לא הגישו, 3 הגישו · נכון ל-${DATA_AS_OF}`);
+    });
+
+    it('sums up a single not-submitted and a single submitted student in the singular', async () => {
+        //given
+        const fixture = await render({ students: ONE_OF_EACH });
+
+        //when
+        const summary = host(fixture).querySelector('h2 + p');
+
+        //then
+        expect(textOf(summary)).toBe(`1 לא הגיש, 1 הגיש, בלי גמישות · נכון ל-${DATA_AS_OF}`);
+    });
+
+    it('sums up a single not-submitted student in the singular beside many submitted', async () => {
+        //given
+        const fixture = await render({
+            students: { ...STUDENTS, notSubmittedCount: 1, withoutFlexibilityCount: 0 },
+        });
+
+        //when
+        const summary = host(fixture).querySelector('h2 + p');
+
+        //then
+        expect(textOf(summary)).toBe(`1 לא הגיש, 3 הגישו · נכון ל-${DATA_AS_OF}`);
     });
 
     it('says everyone submitted when the not-submitted group is empty', async () => {

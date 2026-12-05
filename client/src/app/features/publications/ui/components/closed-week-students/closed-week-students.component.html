@@ -151,13 +151,14 @@
                                         </span>
                                         <div class="closed-week__counts">
                                             <span class="closed-week__muted">
-                                                <b class="closed-week__number">{{ row.slotRequestCount }}</b> {{ 'publications.closedWeek.slotRequests' | transloco }} ·
-                                                <b class="closed-week__number">{{ row.targetCount }}</b> {{ 'publications.closedWeek.requested' | transloco }}
+                                                {{ (row.slotRequestCount === single ? 'publications.closedWeek.slotRequestCountOne' : 'publications.closedWeek.slotRequestCount') | transloco: { count: row.slotRequestCount } }}
+                                                ·
+                                                {{ (row.targetCount === single ? 'publications.closedWeek.requestedCountOne' : 'publications.closedWeek.requestedCount') | transloco: { count: row.targetCount } }}
                                             </span>
                                             @if (row.withoutFlexibility) {
                                                 <span
                                                     class="closed-week__tag closed-week__flag"
-                                                    [title]="'publications.closedWeek.withoutFlexibilityTitle' | transloco: { target: row.targetCount, slotRequests: row.slotRequestCount }">
+                                                    [title]="(row.targetCount === single ? 'publications.closedWeek.withoutFlexibilityTitleOne' : 'publications.closedWeek.withoutFlexibilityTitle') | transloco: { target: row.targetCount, slotRequests: row.slotRequestCount }">
                                                     <i class="pi pi-lock" aria-hidden="true"></i>
                                                     {{ 'publications.closedWeek.withoutFlexibility' | transloco }}
                                                 </span>
