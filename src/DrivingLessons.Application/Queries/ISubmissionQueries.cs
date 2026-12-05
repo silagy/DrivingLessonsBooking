@@ -1,4 +1,5 @@
 using DrivingLessons.Application.Queries.FindSlotRequests;
+using DrivingLessons.Application.Queries.FindStudentSubmissions;
 using DrivingLessons.Domain.Values;
 
 namespace DrivingLessons.Application.Queries;
@@ -19,6 +20,10 @@ public interface ISubmissionQueries
         Guid publicationId,
         Guid teacherId,
         Guid slotId);
+
+    Task<IReadOnlyList<ItemForFindStudentSubmissionsResponse>> FindSubmittedStudentsAsync(
+        Guid publicationId,
+        Guid? teacherId);
 }
 
 public record SubmissionStats(int StudentsSubmitted, int TotalPicks, DateTimeOffset? LastSubmissionAtUtc);
